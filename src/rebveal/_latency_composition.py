@@ -1,4 +1,4 @@
-"""Per-cell latency-program composition scoring — rebveal's sensitivity tier.
+"""Per-cell latency-program composition scoring -- rebveal's sensitivity tier.
 
 This module implements the rescue tier for sparse rare-infection cohorts where
 rebveal's T3 Poisson deviance decomposition is under-powered. T3 requires
@@ -9,14 +9,14 @@ The composition scoring rule is a coarser but more sensitive discriminator:
 
     HIGH_latency_coherent
         ≥2 distinct CLEAN latency genes present (EBNA2 / EBNA1 excluded from
-        the count — see polyproline chimera memo) AND ≥3 total EBV UMIs.
+        the count -- see polyproline chimera memo) AND ≥3 total EBV UMIs.
 
     MEDIUM_latency_single
         ≥1 distinct CLEAN latency gene present AND ≥3 total EBV UMIs.
         Intended to be baseline-corrected against non-B cells per sample
         before treating as real. A lone-EBNA1 cell (MARGINAL gene, no CLEAN
-        gene present) additionally requires corroboration — an out-of-GAr
-        splice/anchor, a second CLEAN gene, or supra-ambient abundance — see
+        gene present) additionally requires corroboration -- an out-of-GAr
+        splice/anchor, a second CLEAN gene, or supra-ambient abundance -- see
         Task 3.1 / score_cell for the gate (EBNA1's Gly-Ala repeat is
         borderline low-complexity and a raw UMI hit there cannot be cleanly
         separated from chimeric noise on its own).
@@ -27,7 +27,7 @@ CHIMERA-PRONE gene on the panel is BYRF1_EBNA2 (polyproline tract → polyC DNA 
 chimeric alignments under permissive STAR filters). EBNA1 is MARGINAL (Gly-Ala
 repeat domain). The other 12 canonical detection genes are structurally clean.
 
-This tier DOES NOT replace T3. It complements T3 — run T3 for high-confidence
+This tier DOES NOT replace T3. It complements T3 -- run T3 for high-confidence
 composition calls on cohorts with per-cell UMI counts above ~20 (LCL, BL cell
 lines, EBV+ tumors) and run this module for rare-infection PBMC cohorts where
 the per-cell count is 3-9 and T3 has no power.
@@ -96,7 +96,7 @@ def _classifier():
 # --------------------------------------------------------------------------- #
 
 #: EBV latency genes where per-cell composition is a reliable discriminator.
-#: These are the CLEAN genes from the full low-complexity scan — high Shannon
+#: These are the CLEAN genes from the full low-complexity scan -- high Shannon
 #: entropy, no long homopolymers, no long trinucleotide repeats. Hits on these
 #: genes are unlikely to be chimeric alignment artifacts from host reads with
 #: low-complexity content.
@@ -108,7 +108,7 @@ CLEAN_LATENCY_GENES: FrozenSet[str] = frozenset([
     "LMP1", "LMP2A", "LMP2B", "LMP2_TRfusion",
 ])
 
-#: CHIMERA-PRONE latency gene — polyproline tract in transactivation domain
+#: CHIMERA-PRONE latency gene -- polyproline tract in transactivation domain
 #: encoded as polyC DNA (Shannon entropy 0.72 over 50 bp windows). The
 #: `max_M >= 50` builder filter catches most of these but BYRF1_EBNA2-only
 #: cells cannot be cleanly separated from residual chimeric reads. Counted
@@ -117,7 +117,7 @@ CHIMERA_PRONE_LATENCY: FrozenSet[str] = frozenset([
     "BYRF1_EBNA2", "EBNA2",
 ])
 
-#: MARGINAL latency gene — Gly-Ala repeat in EBNA1 (entropy 1.22, borderline).
+#: MARGINAL latency gene -- Gly-Ala repeat in EBNA1 (entropy 1.22, borderline).
 #: Counted toward total UMI. For future versions, can be reweighted downward.
 MARGINAL_LATENCY: FrozenSet[str] = frozenset(["EBNA1"])
 
@@ -542,7 +542,7 @@ def dedup_cross_gene_umis(
             g, r = hits[0]
             new_map.setdefault(g, {})[umi] = r
             continue
-        # Cross-gene UMI duplicate — chimera signature
+        # Cross-gene UMI duplicate -- chimera signature
         genes_in_hits = {g for g, _ in hits}
         if "BYRF1_EBNA2" in genes_in_hits:
             target = "BYRF1_EBNA2"
@@ -591,13 +591,13 @@ def score_cell(
         ``(tier, n_discriminator_genes, discriminator_genes_present)``
         where ``tier`` is one of::
 
-            "HIGH_latency_coherent"  — at least ``high_n_genes`` CLEAN
+            "HIGH_latency_coherent"  -- at least ``high_n_genes`` CLEAN
                                        latency genes AND ``total_umi`` ≥
                                        ``min_umi``. EBNA1 does NOT count
                                        toward HIGH because its Gly-Ala
                                        repeat region is MARGINAL for
                                        chimeric specificity.
-            "MEDIUM_latency_single"  — one CLEAN gene AND ``total_umi`` ≥
+            "MEDIUM_latency_single"  -- one CLEAN gene AND ``total_umi`` ≥
                                        ``min_umi``; OR EBNA1 alone
                                        (MARGINAL, no CLEAN gene) AND
                                        ``total_umi`` ≥ ``min_umi`` AND
@@ -608,7 +608,7 @@ def score_cell(
                                        (transcribed in every latency state
                                        from 0 to III); missing it would
                                        lose Latency 0/I sensitivity.
-            "BELOW"                  — fails threshold, has zero eligible
+            "BELOW"                  -- fails threshold, has zero eligible
                                        latency genes, or is an
                                        uncorroborated lone-EBNA1 cell.
 
@@ -617,7 +617,7 @@ def score_cell(
     cannot be cleanly separated from ambient.
 
     Lone-EBNA1 gate (Task 3.1): a cell whose only eligible latency evidence
-    is EBNA1 (MARGINAL — Gly-Ala repeat, entropy 1.22, borderline per the
+    is EBNA1 (MARGINAL -- Gly-Ala repeat, entropy 1.22, borderline per the
     full-panel low-complexity scan; the same reasoning that flags
     BYRF1_EBNA2's polyproline/polyC tract as CHIMERA_PRONE, see
     ``_lowcomplexity_mask.py``) is only promoted to MEDIUM if corroborated
@@ -628,7 +628,7 @@ def score_cell(
          Q-U-K exon structure) rather than raw, unspliced coverage inside
          the GAr repeat itself. Detected via the shared
          ``rebveal.splice`` classifier's ``ebna1_active`` flag (set by
-         both the ``W_to_EBNA1_acceptor`` and ``Qp_to_EBNA1`` patterns —
+         both the ``W_to_EBNA1_acceptor`` and ``Qp_to_EBNA1`` patterns -
          see ``rebveal/splice/references/nc_007605.yaml``), not a
          hand-rolled test.
       2. A second CLEAN EBV gene (already handled above: if this branch is
@@ -679,7 +679,7 @@ def score_cell(
     marginal_genes = {g for g in gene_umi if g in MARGINAL_LATENCY}
     n_clean = len(clean_genes)
 
-    # HIGH tier requires CLEAN genes only — EBNA1 does not count
+    # HIGH tier requires CLEAN genes only -- EBNA1 does not count
     if n_clean >= high_n_genes:
         return "HIGH_latency_coherent", n_clean, clean_genes
 
@@ -688,7 +688,7 @@ def score_cell(
     if len(eligible) >= 1:
         if not clean_genes and marginal_genes:
             # Lone-EBNA1: no CLEAN gene, only MARGINAL (EBNA1) present.
-            # Require corroboration — see gate description above.
+            # Require corroboration -- see gate description above.
             has_ebna1_splice = False
             if junction_coords:
                 flags = _classifier().classify_cell(junction_coords).flags

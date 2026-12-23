@@ -22,7 +22,7 @@ Gold-standard filters:
         of hyper-splice artifact.
     - Primary alignments only (skip secondary, supplementary, unmapped).
 
-Gene assignment: CIGAR-aware via pysam ``read.get_blocks()`` — walks only
+Gene assignment: CIGAR-aware via pysam ``read.get_blocks()`` -- walks only
 the aligned reference blocks, not the full ``reference_start..reference_end``
 span. Essential for correctly counting spliced transcripts on a densely
 annotated viral genome.
@@ -75,7 +75,7 @@ from rebveal._strand_ambiguity import (ANTISENSE, INDETERMINATE, INDETERMINATE_B
 logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
-# Constants — gold-standard filter defaults
+# Constants -- gold-standard filter defaults
 # --------------------------------------------------------------------------- #
 
 DEFAULT_MIN_M: int = 50
@@ -87,7 +87,7 @@ MATCH_FRAC_THRESHOLDS: Tuple[float, ...] = (0.1, 0.2, 0.3, 0.4, 0.5)
 # code can filter on per-UMI read support.
 PICKLE_FORMAT_VERSION: int = 2
 
-# Packaged corrected GTF — lives under src/rebveal/reference/ so that a
+# Packaged corrected GTF -- lives under src/rebveal/reference/ so that a
 # wheel install picks it up via the package-data rule in pyproject.toml.
 _PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_GTF: Path = _PACKAGE_DIR / "reference" / "ebv_nc007605.gtf"
@@ -483,7 +483,7 @@ def passes_quality_filters(
 ) -> bool:
     """Apply per-read filters.
 
-    Standard path (panel is None): identical to v1.3 — requires the longest
+    Standard path (panel is None): identical to v1.3 -- requires the longest
     single M block >= min_M and n_splice <= max_splice.
 
     Enriched path (panel supplied): n_splice <= max_splice is ALWAYS enforced;
@@ -495,7 +495,7 @@ def passes_quality_filters(
     Args:
         guard: When True (default), the low-complexity guard is enforced on
             rescued reads. When False (``--no-low-complexity-guard``), the
-            guard is bypassed — every read landing in a validated amplicon
+            guard is bypassed -- every read landing in a validated amplicon
             is rescued regardless of sequence complexity. Has no effect on
             the standard (panel=None) path.
     """
@@ -1051,7 +1051,7 @@ def count_bam(
         barcode_tag: SAM tag holding the cell barcode (default ``CB``).
         umi_tag: SAM tag holding the UMI (default ``UB``).
         panel: Optional loaded primer panel (see ``rebveal._enriched``). When
-            ``None`` (the default), behavior is byte-identical to v1.3 — the
+            ``None`` (the default), behavior is byte-identical to v1.3 -- the
             enriched-path blocks/read_seq computation is skipped entirely.
             When supplied, short reads landing inside a validated primer
             amplicon (and passing the low-complexity guard) are rescued past
@@ -1098,7 +1098,7 @@ def count_bam(
             - ``{threshold: {barcode: {gene_name: {umi: read_count}}}}``.
               Each innermost dict records every UMI that contributed reads
               to this (barcode, gene, threshold) cell and how many filter-
-              passing reads backed it — enabling downstream ambient-singleton
+              passing reads backed it -- enabling downstream ambient-singleton
               rejection.
             - Stats dict with counts of reads at each filter stage. When
               ``panel`` is supplied, also includes ``n_in_amplicon`` (quality-
@@ -1783,7 +1783,7 @@ def build_cohort_pickle(
         min_M: max_single_M_block filter threshold.
         max_splice: n_splice filter threshold.
         panel: Optional loaded primer panel (enriched/EBVseq mode). ``None``
-            (the default) is byte-identical to v1.3 — no rescue, no
+            (the default) is byte-identical to v1.3 -- no rescue, no
             amplicon-concentration warning.
         strand_mode: forwarded to :func:`count_bam`; measures the library's own
             strand purity and applies a strand filter only if it clears.
@@ -1881,7 +1881,7 @@ def build_cohort_pickle(
                 logger.warning("%s: %s", sample_id, warn)
         # Cross-bin totals for a visible sanity check per sample.
         # Inner dicts are {umi: read_count}; UMI count is len(), read count
-        # is sum of values — we log both.
+        # is sum of values -- we log both.
         bc_01 = sample_counts.get(0.1, {})
         bc_05 = sample_counts.get(0.5, {})
         n_bc_01 = len(bc_01)

@@ -52,8 +52,14 @@ def test_keywords_match_pyproject() -> None:
     assert _zenodo()["keywords"] == json.loads(line)
 
 
-def test_the_star_index_is_referenced_as_a_dataset() -> None:
+def test_the_star_index_is_required_as_a_dataset() -> None:
     from rebveal._fetch_index import ZENODO_RECORD
     related = _zenodo()["related_identifiers"]
-    assert {"identifier": f"10.5281/zenodo.{ZENODO_RECORD}", "relation": "references",
+    assert {"identifier": f"10.5281/zenodo.{ZENODO_RECORD}", "relation": "requires",
             "resource_type": "dataset"} in related
+
+
+def test_fetch_index_tells_the_user_how_to_cite_the_index() -> None:
+    from rebveal import _fetch_index
+    assert _fetch_index.INDEX_CITATION_DOI in _fetch_index.INDEX_CITATION
+    assert _fetch_index.INDEX_CITATION_DOI in (ROOT / "README.md").read_text(encoding="utf-8")

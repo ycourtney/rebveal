@@ -1,5 +1,5 @@
 #!/bin/bash
-# GATE 1 of 2 — PRE-SUBMIT. usage: ebv_validate.sh <script.sh> && sbatch <script.sh>
+# GATE 1 of 2 -- PRE-SUBMIT. usage: ebv_validate.sh <script.sh> && sbatch <script.sh>
 F="$1"; [ -f "$F" ] || { echo "no such script: $F"; exit 2; }
 fail=0
 req(){ grep -q -- "$1" "$F" || { echo "  VIOLATION: missing $1  ($2)"; fail=1; }; }
@@ -20,13 +20,13 @@ if grep -qE "outSAMattributes.*CB|outSAMattributes.*UB" "$F"; then
   grep -q "BAM SortedByCoordinate" "$F" \
     || { echo "  VIOLATION: CB/UB in outSAMattributes REQUIRES SortedByCoordinate (STAR fatal)"; fail=1; }
 else
-  grep -q "BAM Unsorted" "$F" || echo "  WARN: no CB/UB requested — Unsorted is cheaper on multi-TB runs"
+  grep -q "BAM Unsorted" "$F" || echo "  WARN: no CB/UB requested -- Unsorted is cheaper on multi-TB runs"
 fi
 # STARsolo mate order: cDNA first, barcode second (verified against a real STAR Log.out)
 if grep -q "readFilesIn" "$F"; then
   grep -qE 'readFilesIn +\$CDNA +\$BC|readFilesIn +\$R2 +\$R1' "$F" \
     || echo "  WARN: confirm mate order is cDNA FIRST, barcode SECOND"
 fi
-grep -qE "ge2rd|>=2|reads_per|singleton" "$F" || echo "  WARN: no read-support filter — singletons are UMI error"
-[ "$fail" -eq 0 ] && echo "  PASS" || echo "  FAILED — do not submit"
+grep -qE "ge2rd|>=2|reads_per|singleton" "$F" || echo "  WARN: no read-support filter -- singletons are UMI error"
+[ "$fail" -eq 0 ] && echo "  PASS" || echo "  FAILED -- do not submit"
 exit $fail

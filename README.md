@@ -179,7 +179,13 @@ GitHub's "Cite this repository" button gives the same citation, built from
 [`CITATION.cff`](CITATION.cff). The software has no DOI yet. One will be listed here once
 the first archived release exists.
 
-The STAR index that `rebveal fetch-index` downloads has its own DOI:
+If you aligned to the index that `rebveal fetch-index` downloads, cite it as well, in
+your reference list (a DOI mentioned only in the methods text is usually not counted):
+
+> Courtney, Y. C. (2026). GRCh38-EBV1complete: a human + complete type 1 Epstein-Barr
+> virus STAR index [Data set]. Zenodo. https://doi.org/10.5281/zenodo.21926074
+
+That DOI covers every release of the index. The release `fetch-index` downloads today is
 [10.5281/zenodo.21926075](https://doi.org/10.5281/zenodo.21926075).
 
 ## License

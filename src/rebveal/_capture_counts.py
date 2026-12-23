@@ -246,8 +246,8 @@ def count_unique_ebv_umis(
     Low-complexity mask
     -------------------
     On hyb-capture (TWIST) data, host low-complexity reads (polyA/polyC/GGC)
-    land on EBV's single low-complexity island — the EBNA2 polyproline domain
-    (~NC_007605:36387-36516) — and STAR calls them MAPQ255 "unique" because no
+    land on EBV's single low-complexity island -- the EBNA2 polyproline domain
+    (~NC_007605:36387-36516) -- and STAR calls them MAPQ255 "unique" because no
     competing EBV locus exists. They are a sequence-composition artifact, not
     EBV. When ``mask_intervals`` is supplied (a contig -> [(start0, end0), ...]
     map of low-complexity windows, e.g. from

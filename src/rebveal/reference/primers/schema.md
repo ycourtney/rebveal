@@ -52,12 +52,12 @@ order:
 2. **exact reverse-complement match**.
 3. **<=2 mismatch WITH a matched 3' base** (forward, then reverse strand;
    lowest mismatch count wins). The 3'-terminal-base ("anchor") requirement
-   guards against accepting a hit whose only strong homology is internal —
+   guards against accepting a hit whose only strong homology is internal -
    PCR/RT priming depends heavily on a correct 3' end.
 4. **exon-confirmed exception** (documented relaxation, not a silent one):
    if there is EXACTLY ONE <=2 mismatch hit anywhere in the genome, on
-   either strand, ignoring the 3'-anchor requirement — AND that hit falls
-   inside the intended gene's GTF exon — the hit is accepted. Provenance is tagged `"<n>mm no-anchor
+   either strand, ignoring the 3'-anchor requirement -- AND that hit falls
+   inside the intended gene's GTF exon -- the hit is accepted. Provenance is tagged `"<n>mm no-anchor
    exon-confirmed @<pos>"` so downstream consumers can see this was a
    narrowly-scoped exception, not a default rule.
 5. otherwise: **the primer is omitted** from the emitted YAML (see below).
@@ -67,7 +67,7 @@ order:
 ## Omitted primers
 
 Four V1-panel primers clear none of rules 1–4 (not even the exon-confirmed
-exception — their best genome-wide match is 3–6 mismatches, far outside the
+exception -- their best genome-wide match is 3–6 mismatches, far outside the
 <=2mm scope of rules 3/4). By design these are **not**
 silently dropped and the generator does **not** raise: they are skipped from
 the emitted YAML, listed in a header comment at the top of `v1.yaml`, and
@@ -76,10 +76,10 @@ scan to <=10 mismatches, both strands, for reporting purposes only):
 
 | Primer | Intended gene | Best match | Known V1-panel FAIL? |
 |---|---|---|---|
-| `BZLF1` | BZLF1 | 4mm, `-` strand, forward-equiv @6898 (nearest exon is EBER1, ~6776, not BZLF1) | Yes — the V1 primer audit already flags this primer FAIL ("no match with <=2 mismatches anywhere on the genome") |
-| `LF2` | LF2 | 5mm, `-` strand, forward-equiv @150251 | Yes — same audit script, same FAIL classification |
-| `LF3` | LF3 | 3mm, `+` strand, forward-equiv @134273 (this hit fails the 3' anchor; the anchor-passing candidate is 4mm) | Yes — same audit script, same FAIL classification |
-| `LMP2_a` | LMP2A | 4mm, `-` strand, forward-equiv @5400 (anchor-passing candidate is 6mm) | Yes — same audit script, same FAIL classification |
+| `BZLF1` | BZLF1 | 4mm, `-` strand, forward-equiv @6898 (nearest exon is EBER1, ~6776, not BZLF1) | Yes -- the V1 primer audit already flags this primer FAIL ("no match with <=2 mismatches anywhere on the genome") |
+| `LF2` | LF2 | 5mm, `-` strand, forward-equiv @150251 | Yes -- same audit script, same FAIL classification |
+| `LF3` | LF3 | 3mm, `+` strand, forward-equiv @134273 (this hit fails the 3' anchor; the anchor-passing candidate is 4mm) | Yes -- same audit script, same FAIL classification |
+| `LMP2_a` | LMP2A | 4mm, `-` strand, forward-equiv @5400 (anchor-passing candidate is 6mm) | Yes -- same audit script, same FAIL classification |
 
 `LMP2A` gene coverage is **not** lost by omitting `LMP2_a`: `LMP2_b`
 (`AGCATATAGGAACAGTCGTGCC`, same gene) maps by exact match and is present in
@@ -89,7 +89,7 @@ Note: primers that map by an *exact* match but land in a GTF-annotated gene
 other than their intended one (e.g. `BALF4`, `BARF1`, `EBNA3B`/`EBNA3C` in
 the V1 panel per the original audit script's classification) are still
 **kept**, with their true coordinate and the `gene` field as transcribed
-from the source panel. `in_amplicon` is purely positional — it never reads
-the `gene` label — so an exact-match coordinate is always usable regardless
+from the source panel. `in_amplicon` is purely positional -- it never reads
+the `gene` label -- so an exact-match coordinate is always usable regardless
 of whether the label matches the GTF's own gene assignment at that
 position.

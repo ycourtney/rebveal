@@ -4,7 +4,7 @@ Three defects are pinned here, each of which produced a silent, plausible-lookin
 
 1. **String threshold keys.** ``_call_internal.THRESHOLD_OPTIONS`` is a list of *floats* and
    every lookup is ``pkl[sample].get(t)``. ``{'0.1': ...}.get(0.1)`` is ``None``, so every
-   sample resolved to ``{}`` — a cohort-wide zero indistinguishable from a biological one.
+   sample resolved to ``{}`` -- a cohort-wide zero indistinguishable from a biological one.
 
 2. **Contig fallback for the gene name.** ``ebv_percell.sh`` emits no gene column, so
    ``row.get("gene", row.get("contig", ""))`` labelled every viral molecule ``V01555.2``.
@@ -37,7 +37,7 @@ PERCELL_SH = REPO_ROOT / "examples" / "slurm" / "ebv_percell.sh"
 
 
 def _load_adapter():
-    """Import the adapter by path — it lives outside the package on purpose."""
+    """Import the adapter by path -- it lives outside the package on purpose."""
     if not ADAPTER_PATH.exists():  # pragma: no cover - defensive
         pytest.skip(f"adapter not present at {ADAPTER_PATH}")
     spec = importlib.util.spec_from_file_location("rescue_to_rebveal", ADAPTER_PATH)
@@ -95,7 +95,7 @@ def test_threshold_keys_are_floats_not_strings(tmp_path, index):
     assert keys, "sample resolved to an empty threshold map"
     assert all(isinstance(k, float) for k in keys), f"non-float threshold keys: {keys}"
     # The exact lookup _call_internal performs.
-    assert pkl["sampleC2"].get(0.1), "pkl[sample].get(0.1) is falsy — the caller sees a zero"
+    assert pkl["sampleC2"].get(0.1), "pkl[sample].get(0.1) is falsy -- the caller sees a zero"
     assert "0.1" not in pkl["sampleC2"]
 
 
@@ -109,7 +109,7 @@ def test_threshold_options_match_the_caller(tmp_path, index):
     cfg = adapter.AdapterConfig(molecule_dir=tmp_path, out_pickle=tmp_path / "o.pkl")
     pkl = adapter.load_molecules(cfg, index)
     for t in _call_internal.THRESHOLD_OPTIONS:
-        assert pkl["sampleC2"].get(t), f"threshold {t!r} missing — caller would report 0 barcodes"
+        assert pkl["sampleC2"].get(t), f"threshold {t!r} missing -- caller would report 0 barcodes"
 
 
 def test_string_threshold_key_is_rejected_at_construction(tmp_path):
@@ -170,7 +170,7 @@ def test_bart_balf_antisense_overlap_is_real_in_the_shipped_gtf(index):
 
 
 def test_strand_blind_lookup_is_ambiguous(index):
-    """Without strand, 160,000 resolves to both — which is why position-only was wrong."""
+    """Without strand, 160,000 resolves to both -- which is why position-only was wrong."""
     both = index.genes_at("V01555.2", 160_000, None)
     assert "BALF3" in both and "BART" in both
 
@@ -345,5 +345,5 @@ def test_pickle_compat_loader_discards_read_support(tmp_path):
 
     loaded = load_pickle(path)
     assert loaded["S1"][0.1]["BC"]["EBNA1"] == 2, (
-        "loader now preserves read support — the adapter's floor may be redundant"
+        "loader now preserves read support -- the adapter's floor may be redundant"
     )

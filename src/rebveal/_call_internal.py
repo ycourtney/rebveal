@@ -2924,7 +2924,7 @@ def main(argv=None):
         pval_arr = np.array(splice_pval_vals) if splice_pval_vals else np.array([])
         mapq_arr = np.array(splice_pval_mapq) if splice_pval_mapq else np.array([], dtype=bool)
 
-        # Pass 2: Stratified BH FDR — separate correction for MAPQ255 vs non-MAPQ255
+        # Pass 2: Stratified BH FDR -- separate correction for MAPQ255 vs non-MAPQ255
         splice_fdrs = np.ones(len(pval_arr))
         if len(pval_arr) > 0:
             idx_mapq = np.where(mapq_arr)[0]
@@ -3058,7 +3058,7 @@ def main(argv=None):
 
 
     # ============================================================================
-    # STEP 4b: BCR RESCUE — empty-but-BCR+ barcodes with splice evidence
+    # STEP 4b: BCR RESCUE -- empty-but-BCR+ barcodes with splice evidence
     # ============================================================================
     print(f"\n{'='*80}")
     print(f"STEP 4b: BCR rescue {elapsed()}")
@@ -3148,7 +3148,7 @@ def main(argv=None):
 
 
     # ============================================================================
-    # STEP 5: TIER 3 — DEVIANCE DECOMPOSITION (v8 approach)
+    # STEP 5: TIER 3 -- DEVIANCE DECOMPOSITION (v8 approach)
     # ============================================================================
     print(f"\n{'='*80}")
     print(f"STEP 5: T3 deviance decomposition {elapsed()}")
@@ -3608,7 +3608,7 @@ def main(argv=None):
     t4_comparison = set()  # v10: comparison only, not a calling tier
     t4_results = {}
 
-    print(f"STEP 6: T4 total deviance — COMPARISON ONLY (not a calling tier) {elapsed()}")
+    print(f"STEP 6: T4 total deviance -- COMPARISON ONLY (not a calling tier) {elapsed()}")
     print("=" * 80)
 
     # Robust phi estimation (exclude T3 calls)
@@ -3951,7 +3951,7 @@ def main(argv=None):
             # and/or early lytic transcripts detected without the late structural
             # signature. This is the "abortive lytic" state (Kenney 2014,
             # Münz 2019) where the lytic cascade is triggered but collapses
-            # before virion production — increasingly recognized as a driver of
+            # before virion production -- increasingly recognized as a driver of
             # autoimmune inflammation in SLE, MS, and CIDP.
             latency = 'Abortive_lytic'
         elif n_late >= 3:
@@ -4678,10 +4678,10 @@ def main(argv=None):
         # cannot tell those apart, which is why this is its own field.
         'calibration_nonb_tested': nonb_tested_from_threshold_reports(
             threshold_reports),
-        # Depth / confound diagnostic (Lump 4 integration — v1.0).
+        # Depth / confound diagnostic (Lump 4 integration -- v1.0).
         # Per-sample median host nCount_RNA for B cells, plus disease-group
-        # imbalance flag. rebveal does NOT automatically correct for depth —
-        # per-cell classification is self-contained — but cross-sample rate
+        # imbalance flag. rebveal does NOT automatically correct for depth -
+        # per-cell classification is self-contained -- but cross-sample rate
         # comparisons should check for systematic depth differences that might
         # reflect either technical variation or biological activation (e.g.,
         # plasmablast expansion in SLE). If `depth_imbalance_flag` is True,
@@ -4699,7 +4699,7 @@ def main(argv=None):
             ]) if any(k[0] == s for k in nonbcell_vec) else 0)
             for s in ALL_SAMPLES
         },
-        # Composition tier (Lump 1 integration — v1.0)
+        # Composition tier (Lump 1 integration -- v1.0)
         'composition_tier_ok': _lc_ok,
         'n_composition_high_B': len(_lc_high_B),
         'n_composition_medium_B': len(_lc_med_B),
@@ -4720,7 +4720,7 @@ def main(argv=None):
             }
             for s, stats in (_lc_result.per_sample_stats.items() if _lc_result else [])
         } if _lc_ok else {},
-        # Cohort-level calibration (Lump 2 — empirical specificity on non-B cells)
+        # Cohort-level calibration (Lump 2 -- empirical specificity on non-B cells)
         'composition_calibration': {
             'n_b_total': _lc_result.calibration.n_b_total,
             'n_nb_total': _lc_result.calibration.n_nb_total,

@@ -1,5 +1,5 @@
 #!/bin/bash
-# GATE 2 of 2 — POST-RUN. Refuses to report numbers from a run that did not produce output.
+# GATE 2 of 2 -- POST-RUN. Refuses to report numbers from a run that did not produce output.
 # usage: ebv_harvest.sh <outdir> [<logfile>]
 D="$1"; L="$2"
 echo "POST-RUN: $D"

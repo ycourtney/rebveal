@@ -1,4 +1,4 @@
-"""Tests for rebveal._latency_composition — the per-cell sensitivity tier.
+"""Tests for rebveal._latency_composition -- the per-cell sensitivity tier.
 
 Covers:
 - score_cell tier assignment across the score space
@@ -66,7 +66,7 @@ def test_score_cell_ebna2_only_is_below_even_at_high_umi():
 
 
 def test_score_cell_ebna1_only_is_medium_not_high():
-    """EBNA1 is MARGINAL (Gly-Ala repeat) — eligible for MEDIUM but NOT
+    """EBNA1 is MARGINAL (Gly-Ala repeat) -- eligible for MEDIUM but NOT
     for HIGH. It's the essential core latency gene, so excluding it
     entirely would lose Latency 0/I sensitivity."""
     tier, n, genes = score_cell({"EBNA1": 10})
@@ -221,7 +221,7 @@ def test_classify_unresolved_when_no_hit():
 
 
 # --------------------------------------------------------------------------- #
-# normalize_gene_umi — v1 / v2 compat
+# normalize_gene_umi -- v1 / v2 compat
 # --------------------------------------------------------------------------- #
 
 
@@ -274,7 +274,7 @@ def test_load_metadata_unknown_format_raises(tmp_path: Path):
 
 
 # --------------------------------------------------------------------------- #
-# score_cohort — end-to-end on a tiny synthetic pickle
+# score_cohort -- end-to-end on a tiny synthetic pickle
 # --------------------------------------------------------------------------- #
 
 
@@ -405,7 +405,7 @@ def test_score_cohort_zero_nonb_cells_no_correction(tmp_path: Path):
 
 
 def test_score_cohort_counts_only_annotated_cells(tmp_path: Path):
-    """Barcodes in the pickle but not in metadata should be ignored — they
+    """Barcodes in the pickle but not in metadata should be ignored -- they
     could be empty droplets or debris."""
     data = {
         "S1": {
@@ -545,7 +545,7 @@ def test_per_sample_fisher_one_sided(tmp_path: Path):
 
 
 # --------------------------------------------------------------------------- #
-# dedup_cross_gene_umis — polyproline chimera correction
+# dedup_cross_gene_umis -- polyproline chimera correction
 # --------------------------------------------------------------------------- #
 
 

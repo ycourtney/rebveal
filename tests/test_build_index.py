@@ -10,7 +10,7 @@ that's correct only for EBV alone.
 
 STAR itself is not installed in this environment (see the 3 pre-existing
 STAR-integration test failures under `tests/test_run.py`, `test_annotate.py`,
-`test_examples.py` — all FileNotFoundError on matrix fixtures). So these
+`test_examples.py` -- all FileNotFoundError on matrix fixtures). So these
 tests are aligner-independent: they exercise the FASTA/GTF concatenation
 directly and assert on the constructed STAR command by mocking
 `subprocess.run` (the same command-construction-under-test approach the

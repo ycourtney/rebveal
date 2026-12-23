@@ -206,7 +206,7 @@ def resolve_amplicon(
         return "-", max(1, pos - flank), pos + len(seq) - 1 + flank, f"{mm}mm - @{pos}"
 
     # 4. Exon-confirmed exception: exactly one <=2mm hit anywhere
-    # in the genome, on either strand, anchor-agnostic — AND it falls inside
+    # in the genome, on either strand, anchor-agnostic -- AND it falls inside
     # the intended gene's GTF exon.
     all_hits = [(p, "+", mm) for p, mm, _ in fwd_hits]
     all_hits += [(_to_fwd_pos(p, len(seq), rc_genome_len), "-", mm) for p, mm, _ in rev_hits]

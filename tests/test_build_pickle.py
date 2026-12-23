@@ -154,13 +154,13 @@ def test_filter_rejects_empty_cigar():
 
 
 # --------------------------------------------------------------------------- #
-# _qualifying_thresholds  (cumulative binning — the critical bug fix)
+# _qualifying_thresholds  (cumulative binning -- the critical bug fix)
 # --------------------------------------------------------------------------- #
 
 
 def test_qualifying_full_read_hits_every_bin():
     """A match_frac of 1.0 (fully matched read) must appear in every
-    match_frac bin — this is the cumulative semantics the v10 caller
+    match_frac bin -- this is the cumulative semantics the v10 caller
     relies on. A non-cumulative implementation would return only the
     highest bin and leave lower bins empty."""
     assert _qualifying_thresholds(1.0) == list(MATCH_FRAC_THRESHOLDS)
@@ -217,7 +217,7 @@ def test_assign_genes_spanning_intron():
     """CIGAR-aware assignment must walk block by block, not the full
     reference_start..reference_end span. A read with blocks at (100,150)
     and (300,350) crosses an intronic region where an unrelated gene C
-    lives — C should NOT be assigned."""
+    lives -- C should NOT be assigned."""
     intervals = [
         (100, 200, "A", "chr1"),
         (200, 280, "C", "chr1"),  # intronic gene that should NOT be hit
@@ -239,7 +239,7 @@ def test_assign_genes_empty_intervals():
 
 
 # --------------------------------------------------------------------------- #
-# assign_genes_cigar_aware — contig guard (Task 2.1)
+# assign_genes_cigar_aware -- contig guard (Task 2.1)
 #
 # Numeric overlap alone must not be sufficient once `read_contig` is
 # supplied: an interval on one contig must never match a read known to be
@@ -316,7 +316,7 @@ def test_manifest_missing_file_raises(tmp_path: Path):
 
 
 # --------------------------------------------------------------------------- #
-# count_bam — contig guard on a COMBINED host+EBV BAM (Task 2.1)
+# count_bam -- contig guard on a COMBINED host+EBV BAM (Task 2.1)
 #
 # Phase 1 made rebveal align against a combined host+EBV reference. That
 # means a BAM handed to count_bam can legitimately contain reads on BOTH a
@@ -432,7 +432,7 @@ def test_count_bam_host_only_bam_yields_no_genes(tmp_path: Path):
 
 
 # --------------------------------------------------------------------------- #
-# count_bam — low-complexity mask (Task 2.2)
+# count_bam -- low-complexity mask (Task 2.2)
 #
 # The counting path's contig guard (Task 2.1) already restricts count_bam to
 # EBV_CONTIG reads before any counting; this task composes a second guard

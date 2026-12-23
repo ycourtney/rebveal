@@ -1,4 +1,4 @@
-"""Tests for rebveal._pickle_compat — v2-only loader.
+"""Tests for rebveal._pickle_compat -- v2-only loader.
 
 v1 legacy format was dropped in rebveal v1.0. Any pickle in the wild must be
 rebuilt with ``python -m rebveal._build_pickle`` to be loadable by the caller.

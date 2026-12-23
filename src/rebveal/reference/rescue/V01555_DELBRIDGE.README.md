@@ -1,4 +1,4 @@
-# V01555_DELBRIDGE — the deletion-spanning bridge contig
+# V01555_DELBRIDGE -- the deletion-spanning bridge contig
 
 **Status: built and validated, NOT yet active.** It needs a STAR index rebuild and a
 realignment before it does anything. Nothing in the package resolves to it today.
@@ -29,7 +29,7 @@ md5 `6694ceea7d20cc3bc4da0f0539a8bacf`
 
 ## Why it is provably correct
 
-The bridge is **byte-identical to `NC_007605:134,724-156,554`** — 21,831 bp, 0 mismatches.
+The bridge is **byte-identical to `NC_007605:134,724-156,554`** -- 21,831 bp, 0 mismatches.
 That is not a coincidence to be checked later: NC_007605 is the wild-type genome and contains
 the deletion contiguously, so reproducing it exactly is what "spans the deletion correctly"
 means. The boundary follows the corrected liftover chain (V:152,012 → NC:139,723,
@@ -46,7 +46,7 @@ search found no GT-AG pairing nearby. Either the annotated exon boundary is appr
 the real transcript uses a different exon. It is deliberately **not** asserted anywhere.
 
 This does not weaken the bridge. Its value is that any junction in the region becomes
-intra-contig and discoverable de novo — exactly how the terminal-repeat junction was found
+intra-contig and discoverable de novo -- exactly how the terminal-repeat junction was found
 (72 reads, NH=1, with no annotation supplied). The bridge makes junctions findable; it does
 not require them to be known in advance.
 
@@ -55,7 +55,7 @@ not require them to be known in advance.
 `resolve_reference_set` picks the build overlapping the most of a BAM's contigs. A rescue BAM
 carries 3 contigs; a hypothetical bridge build would carry 4 and still overlap only those 3,
 so both would score 3 and resolution would turn on dict order. Registering it before an index
-exists would make reference resolution order-dependent — the class of defect this package
+exists would make reference resolution order-dependent -- the class of defect this package
 spends most of its guards preventing.
 
 Register it when a real index and BAM exist, via `register_build`, which validates the spec.
@@ -79,4 +79,4 @@ The projection machinery already handles this. `crosses_duplicate_fusion` is def
 ARMS rather than a single fusion coordinate precisely so a three-arm contig (two fusion
 points) works; a single-coordinate test would silently miss the second one. Note the middle
 arm's offset maps onto EBV_DEL, not the host, so a non-crossing read there should be projected
-to `EBV_DEL` — wire that when the build is registered.
+to `EBV_DEL` -- wire that when the build is registered.

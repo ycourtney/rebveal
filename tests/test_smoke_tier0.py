@@ -1,6 +1,6 @@
 """Tier-0 smoke test under pytest: does a fresh install actually work?
 
-Deliberately does NOT shell out to ``examples/smoke/tier0.sh`` — that script runs pytest, and
+Deliberately does NOT shell out to ``examples/smoke/tier0.sh`` -- that script runs pytest, and
 invoking it from inside pytest would recurse. It runs the same checks directly.
 """
 from __future__ import annotations
@@ -51,7 +51,7 @@ def test_mini_matrices_are_not_gitignored(rel: str) -> None:
         cwd=REPO_ROOT, capture_output=True,
     )
     assert proc.returncode != 0, (
-        f"examples/{rel} is gitignored — a fresh clone cannot run the mini example"
+        f"examples/{rel} is gitignored -- a fresh clone cannot run the mini example"
     )
 
 
@@ -93,7 +93,7 @@ def test_bam_demo_runs_and_passes(tmp_path) -> None:
     if not isinstance(bins, dict):  # pragma: no cover - defensive
         pytest.skip(f"unexpected count_bam return type {type(bins)}")
 
-    assert bins, "no threshold bins produced — the contig guard dropped every read"
+    assert bins, "no threshold bins produced -- the contig guard dropped every read"
     assert all(isinstance(k, float) for k in bins), f"non-float threshold keys: {list(bins)}"
     lowest = bins[min(bins)]
     assert len(lowest) == 4, f"expected 4 barcodes, got {len(lowest)}"

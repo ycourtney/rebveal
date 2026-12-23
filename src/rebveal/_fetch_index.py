@@ -62,6 +62,14 @@ __all__ = ["ZENODO_RECORD", "ZenodoFile", "fetch_record", "download_verified",
 #: always fetches the index it was tested against; a mismatch should be a
 #: deliberate override, never a silent drift.
 ZENODO_RECORD: int = 21926075
+#: All-versions DOI of the index record: the one to put in a reference list, so
+#: citations of every index release are counted together.
+INDEX_CITATION_DOI: str = "10.5281/zenodo.21926074"
+INDEX_CITATION: str = (
+    "If you use this index, cite it in your reference list: Courtney, Y. C. (2026). "
+    "GRCh38-EBV1complete: a human + complete type 1 Epstein-Barr virus STAR index "
+    f"[Data set]. Zenodo. https://doi.org/{INDEX_CITATION_DOI}"
+)
 
 _API = "https://zenodo.org/api/records/{record}"
 _CHUNK = 8 * 1024 * 1024
@@ -577,6 +585,7 @@ def fetch_index(out_dir: Path, record: int = ZENODO_RECORD,
     index_dir = out_dir / _ARCHIVE.replace(".tar.gz", "")
     if _already_complete(index_dir, out_dir, manifest, record):
         _say(progress, f"{index_dir} is already complete and verified")
+        _say(progress, INDEX_CITATION)
         return index_dir
 
     names = parts or [_ARCHIVE]
@@ -633,4 +642,5 @@ def fetch_index(out_dir: Path, record: int = ZENODO_RECORD,
     if not keep_archive:
         for path in downloaded:
             path.unlink(missing_ok=True)
+    _say(progress, INDEX_CITATION)
     return index_dir
