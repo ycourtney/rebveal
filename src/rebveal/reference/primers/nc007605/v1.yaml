@@ -1,0 +1,155 @@
+# Omitted primers (no acceptable mapping under rules 1-4 of
+# tools/build_primer_reference.py; see schema.md 'Omitted primers'
+# section for full evidence):
+#   - BZLF1 (BZLF1): best match 4mm, - strand, @6898 [known V1-panel FAIL vs V01555.2]
+#   - LMP2_a (LMP2A): best match 4mm, - strand, @5400 [known V1-panel FAIL vs V01555.2]
+panel: v1
+reference: NC_007605.1
+amplicons:
+  - name: "BALF4"
+    gene: BALF4
+    primer_seq: CTTCTGCGTAGGCCTGGAAA
+    strand: "+"
+    amplicon_start: 156202
+    amplicon_end: 156521
+    provenance: "exact fwd @156352; flank=150"
+  - name: "BALF5"
+    gene: BALF5
+    primer_seq: CTTTCTCGCCCCCTTCACTC
+    strand: "+"
+    amplicon_start: 153268
+    amplicon_end: 153587
+    provenance: "exact fwd @153418; flank=150"
+  - name: "BARF1"
+    gene: BARF1
+    primer_seq: CTCCCATCCTTTTCCTTCATAAC
+    strand: "-"
+    amplicon_start: 165418
+    amplicon_end: 165740
+    provenance: "exact rev @165568; flank=150"
+  - name: "BHLF1"
+    gene: BHLF1
+    primer_seq: AGGCGGTTGACATGTAGGTG
+    strand: "+"
+    amplicon_start: 37997
+    amplicon_end: 38316
+    provenance: "exact fwd @38147; flank=150"
+  - name: "BHRF1"
+    gene: BHRF1
+    primer_seq: CGCTTGCAAATTACGTGTGT
+    strand: "-"
+    amplicon_start: 42837
+    amplicon_end: 43156
+    provenance: "exact rev @42987; flank=150"
+  - name: "BILF1"
+    gene: BILF1
+    primer_seq: CACCTGGTTCTTGAGAGAGTCC
+    strand: "+"
+    amplicon_start: 151601
+    amplicon_end: 151922
+    provenance: "exact fwd @151751; flank=150"
+  - name: "BWRF"
+    gene: BWRF1
+    primer_seq: GACTGGGGTGGACACAGGG
+    strand: "-"
+    amplicon_start: 13500
+    amplicon_end: 13818
+    provenance: "exact rev @13650; flank=150"
+  - name: "EBER1"
+    gene: EBER1
+    primer_seq: AAAACATGCGGACCACCAGC
+    strand: "-"
+    amplicon_start: 6626
+    amplicon_end: 6945
+    provenance: "exact rev @6776; flank=150"
+  - name: "EBER2_a"
+    gene: EBER2
+    primer_seq: GCCGAATACCCTTCTCCCAG
+    strand: "-"
+    amplicon_start: 6944
+    amplicon_end: 7263
+    provenance: "exact rev @7094; flank=150"
+  - name: "EBER2_b"
+    gene: EBER2
+    primer_seq: TAGCGGACAAGCCGAATACCCT
+    strand: "-"
+    amplicon_start: 6952
+    amplicon_end: 7273
+    provenance: "exact rev @7102; flank=150"
+  - name: "EBNA1"
+    gene: EBNA1
+    primer_seq: CCTCCTTCATCTCCGTCATCT
+    strand: "-"
+    amplicon_start: 97383
+    amplicon_end: 97703
+    provenance: "exact rev @97533; flank=150"
+  - name: "EBNA2"
+    gene: BYRF1_EBNA2
+    primer_seq: AGCTAGGAGATTCTGTTGTCTCAAA
+    strand: "-"
+    amplicon_start: 37449
+    amplicon_end: 37773
+    provenance: "exact rev @37599; flank=150"
+  - name: "EBNA3B"
+    gene: EBNA3B
+    primer_seq: TAAATGCACCTTGACTGTAATCACT
+    strand: "-"
+    amplicon_start: 88770
+    amplicon_end: 89094
+    provenance: "exact rev @88920; flank=150"
+  - name: "EBNA3C"
+    gene: EBNA3C
+    primer_seq: TAAATGCACCTTGACTGTAATCACT
+    strand: "-"
+    amplicon_start: 88770
+    amplicon_end: 89094
+    provenance: "exact rev @88920; flank=150"
+  - name: "LF2"
+    gene: LF2
+    primer_seq: CTTCCCCGGGAATGTGTGAA
+    strand: "+"
+    amplicon_start: 149497
+    amplicon_end: 149816
+    provenance: "exact fwd @149647; flank=150"
+  - name: "LF3"
+    gene: LF3
+    primer_seq: GTTCCGGCCCTGGAGCTC
+    strand: "+"
+    amplicon_start: 140710
+    amplicon_end: 141027
+    provenance: "exact fwd @140860; flank=150"
+  - name: "LMP1"
+    gene: LMP1
+    primer_seq: GGAACCAGAAGAACCCAAAAG
+    strand: "+"
+    amplicon_start: 167606
+    amplicon_end: 167926
+    provenance: "exact fwd @167756; flank=150"
+  - name: "LMP2_b"
+    gene: LMP2A
+    primer_seq: AGCATATAGGAACAGTCGTGCC
+    strand: "-"
+    amplicon_start: 931
+    amplicon_end: 1252
+    provenance: "exact rev @1081; flank=150"
+  - name: "RPMS"
+    gene: RPMS1
+    primer_seq: CACTTCCTCTACAGACGGGC
+    strand: "-"
+    amplicon_start: 159305
+    amplicon_end: 159624
+    provenance: "exact rev @159455; flank=150"
+  - name: "BRLF1"
+    gene: BRLF1
+    primer_seq: GAGGACGGGATAGGTGAACA
+    strand: "+"
+    amplicon_start: 92140
+    amplicon_end: 92459
+    provenance: "exact fwd @92290; flank=150"
+  - name: "Wp"
+    gene: BWRF1
+    primer_seq: CCCTGAAGGTGAACCGCTTA
+    strand: "-"
+    amplicon_start: 14663
+    amplicon_end: 14982
+    provenance: "exact rev @14813; flank=150"

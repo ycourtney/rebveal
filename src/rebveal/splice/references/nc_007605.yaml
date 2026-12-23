@@ -1,0 +1,441 @@
+# Splice junction patterns for EBV reference NC_007605.1 (RefSeq curation of
+# the B95-8 genome).
+#
+# Every coordinate in this file is mechanically lifted from the equivalent
+# entry in `v01555_2.yaml` via `tools/twist/lift_v01555_to_nc007605.py`
+# (`lift(pos_v01555) -> pos_nc007605`), NOT re-derived or hand-estimated. The
+# two assemblies are the same virus but disagree locally on tandem-repeat
+# copy number (chiefly the BamHI-W/IR1 repeat array encoding EBNA-LP), so the
+# offset is not a single constant genome-wide -- see the liftover module
+# docstring for the block structure. The empirical LCL read-count provenance
+# recorded per pattern below was observed against V01555.2 alignments; the
+# biology and the read counts are unchanged, only the coordinates moved.
+#
+# Each pattern has:
+#   donor:    interval matching the smaller-coordinate end of an STAR-reported junction
+#   acceptor: interval matching the larger-coordinate end
+#   flags_set: result-dict flags to set on match
+#   counters:  result-dict counters to increment on match
+#   priority:  lower wins; resolves overlapping pattern matches
+#   exclusive: if true, stop matching further patterns once this fires
+#   motif_expected: optional list of STAR motif codes (1=GT-AG fwd, 2=CT-AC rev)
+#   provenance: where the coordinates came from (paper, GTF, observed BAM);
+#               coordinates below are the NC_007605 lift of that provenance.
+#
+# AnchorSet patterns use point-wobble unions (±tol bp around each anchor).
+# CoordRange patterns use bounding boxes for diffuse zones (W repeats, BART).
+#
+# Empirical anchors derived from 8 LCL samples (HC/MS/RA/SLE × VLCL/SLCL) at
+# the LCL STARsolo SJ.out.tab splice-junction sweep, May 2026, lifted from
+# V01555.2 to NC_007605 on 2026-07-27 (Task 0.4).
+
+reference:
+  name: NC_007605.1
+  length: 171823
+  source: >-
+    NCBI RefSeq NC_007605.1 (B95-8 RefSeq curation). Coordinates lifted from
+    V01555.2 (src/rebveal/splice/references/v01555_2.yaml) via
+    tools/twist/lift_v01555_to_nc007605.py; see that module's chain for the
+    per-block offsets (0, -12288, -12289, -458) and the ~35kb
+    unliftable W-repeat/IR1 copy-number-difference gap (V01555.2:12160-47613).
+
+# ============================================================================
+# CANONICAL LATENCY III: Cp/Wp promoter → EBNA polycistronic transcripts
+# ============================================================================
+
+patterns:
+
+  - name: W_repeat_internal
+    gene: EBNA-LP
+    strand: "+"
+    donor:    {range: [0, 11000]}
+    acceptor: {range: [11000, 35712]}
+    flags_set: [ebna_lp_active]
+    counters: [n_w_junctions, n_latency_junctions]
+    latency_class: latency
+    priority: 30
+    motif_expected: [1]
+    provenance: "W repeat splice pattern, Cp/Wp donors -> W acceptor zone. Bodescot 1986 NAR 14:7103. V01555.2 acceptor range was [11000, 48000]; lifted upper bound lift(48000)=35712."
+    notes: "Diffuse zone; multiple W1/W2 acceptors spaced ~3072 bp."
+
+  - name: W_to_EBNA2_acceptor
+    gene: EBNA2
+    strand: "+"
+    donor:    {range: [0, 11000]}
+    acceptor: {anchors: [36097, 36216], tol: 30}
+    flags_set: [ebna2_active]
+    counters: [n_latency_junctions, n_polycistronic]
+    latency_class: latency
+    priority: 20
+    motif_expected: [1]
+    provenance: "V01555.2 GTF EBNA2 exon-A starts at 48385, exon-B at 48504 (lifted to 36097, 36216). LCL 8/8 samples have junction 48000->48385 (1937 reads, motif=1)."
+
+  - name: W_to_EBNA2_alternative_acceptors
+    gene: EBNA2
+    strand: "+"
+    donor:    {range: [0, 11000]}
+    acceptor: {anchors: [36844, 36912, 36981, 37095, 37113], tol: 10}
+    flags_set: [ebna2_active]
+    counters: [n_latency_junctions, n_polycistronic]
+    latency_class: latency
+    priority: 25
+    motif_expected: [1]
+    provenance: "Y3 -> EBNA2 polycistronic internal acceptors, observed in 8/8 LCLs (V01555.2 anchors 49132, 49200, 49269, 49383, 49401). Past the polyproline polyC zone (NC_007605 36401-36522; V01555.2 48689-48810) so not chimera-prone."
+
+  - name: W_to_EBNA1_acceptor
+    gene: EBNA1
+    strand: "+"
+    donor:    {range: [0, 11000]}
+    acceptor: {anchors: [95653, 95662], tol: 15}
+    flags_set: [ebna1_active]
+    counters: [n_latency_junctions, n_polycistronic]
+    latency_class: latency
+    priority: 20
+    motif_expected: [1]
+    provenance: "V01555.2 EBNA1 5' coding at 107950 (lifted 95662). LCL acceptor 107941 (lifted 95653) dominant (598 reads 8/8). Speck 1986 PNAS 83:9298."
+
+  - name: Qp_to_EBNA1
+    gene: EBNA1
+    strand: "+"
+    donor:    {anchors: [55362, 55367], tol: 10}
+    acceptor: {anchors: [95653, 95662], tol: 15}
+    flags_set: [ebna1_active, qp_ebna1_active]
+    counters: [n_latency_junctions]
+    latency_class: latency
+    priority: 15
+    motif_expected: [1]
+    provenance: "Qp promoter at V01555.2:67650 (lifted 55362) -> EBNA1 5'UTR. LCL 8/8 samples. Schaefer 1995 PNAS 92:10565. Lat I/II diagnostic."
+    notes: "Qp is the resting-memory-B-cell promoter for EBNA1; Cp/Wp drives Lat III. Distinguishing them is biologically important."
+
+  - name: W_polycistronic_to_EBNA3B
+    gene: EBNA3B
+    strand: "+"
+    donor:    {range: [0, 11000]}
+    acceptor: {range: [72712, 86712]}
+    flags_set: [ebna3b_active]
+    counters: [n_latency_junctions, n_polycistronic]
+    latency_class: latency
+    priority: 40
+    motif_expected: [1]
+    provenance: "Cp/Wp polycistronic to EBNA3B. Acceptor V01555.2:97411 dominant in LCL (4519 reads 8/8 via donor 57055); range [85000,99000] lifted to [72712,86712]."
+
+  - name: W_polycistronic_to_EBNA3C
+    gene: EBNA3C
+    strand: "+"
+    donor:    {range: [0, 11000]}
+    acceptor: {anchors: [89810, 90845], tol: 30}
+    flags_set: [ebna3c_active]
+    counters: [n_latency_junctions, n_polycistronic]
+    latency_class: latency
+    priority: 35
+    motif_expected: [1]
+    provenance: "EBNA3C acceptor V01555.2:102098 (lifted 89810) in LCL (90062->102098, 2304 reads 7/8)."
+
+  - name: EBNA2_donor_polycistronic
+    gene: EBNA2
+    strand: "+"
+    donor:    {range: [41412, 42712]}
+    acceptor: {range: [42712, 97712]}
+    flags_set: [ebna2_active]
+    counters: [n_latency_junctions, n_polycistronic]
+    latency_class: latency
+    priority: 50
+    provenance: "EBNA2 3' donor -> downstream polycistronic continuation to EBNA3/EBNA1. Top: V01555.2 53896->54334 (4851 reads), lifted 41608->42046; donor/acceptor range [53700,55000]/[55000,110000] lifted to [41412,42712]/[42712,97712]."
+
+  - name: EBNA2_internal_splice
+    gene: EBNA2
+    strand: "+"
+    donor:    {anchors: [41608, 41696, 41707, 42604], tol: 15}
+    acceptor: {anchors: [42046, 42749], tol: 15}
+    flags_set: [ebna2_active]
+    counters: [n_latency_junctions]
+    latency_class: latency
+    priority: 45
+    motif_expected: [1]
+    provenance: "EBNA2 internal splice variants observed 8/8 LCLs (V01555.2 anchors 53896, 53984, 53995, 54892 -> 54334, 55037)."
+
+  - name: EBNA_LP_terminal_acceptor
+    gene: EBNA-LP
+    strand: "+"
+    donor:    {range: [0, 11000]}
+    acceptor: {anchors: [35506, 35589], tol: 10}
+    flags_set: [ebna_lp_active]
+    counters: [n_w_junctions, n_latency_junctions]
+    latency_class: latency
+    priority: 25
+    motif_expected: [1]
+    provenance: "EBNA-LP terminal W acceptor (Y1/Y2). LCL V01555.2 47794->47877 (2273 reads 8/8), lifted 35506->35589."
+
+# ============================================================================
+# LMP (Latency II/III markers)
+# ============================================================================
+
+  - name: LMP2A_canonical_splice
+    gene: LMP2A
+    strand: "+"
+    donor:    {anchors: [273, 459, 789, 952, 1197, 1496], tol: 5}
+    acceptor: {anchors: [359, 539, 870, 1025, 1279, 1573], tol: 5}
+    flags_set: [lmp2a_active]
+    counters: [n_latency_junctions]
+    latency_class: latency
+    priority: 30
+    motif_expected: [1]
+    provenance: "LMP2A exon 2-8 junctions, matching the GTF LMP2A exon boundaries exactly. LCL2 read support 807/725/329/229/224. REPLACES anchors 126899/127285/129351->130330, which were BGLF1 coordinates -- the documented ~114kb LMP2A->BGLF1 shift, surviving from the corrupted index GTF. Those anchors matched zero reads in a hybrid-capture library and LCL2."
+
+  - name: LMP1_TR_region_splice
+    gene: LMP1
+    strand: "-"
+    donor:    {range: [165542, 169542]}
+    acceptor: {range: [165542, 169542]}
+    max_gap: 5000
+    flags_set: [lmp1_active]
+    counters: [n_latency_junctions]
+    latency_class: latency
+    priority: 60
+    provenance: "LMP1 terminal-repeat-region local splicing. LCL V01555.2 168966->169041 (1636 reads, lifted 168508->168583), 169129->169206 (818, lifted 168671->168748)."
+    notes: "TR region splicing - not the LMP1 ORF itself (V01555.2 125863-126873). Kept under lmp1_active per legacy semantics."
+
+# ============================================================================
+# LYTIC PATTERNS
+# ============================================================================
+
+  - name: BZLF1_intron_1
+    gene: BZLF1
+    strand: "-"
+    donor:    {anchors: [90051, 90054], tol: 10}
+    acceptor: {anchors: [90134, 90137], tol: 10}
+    flags_set: [bzlf1_active]
+    counters: [n_lytic_junctions]
+    latency_class: lytic
+    priority: 10
+    motif_expected: [2, 1]
+    provenance: "V01555.2 BZLF1 exon1-exon2 intron. LCL 102342->102425 (617 reads 8/8), lifted 90054->90137."
+
+  - name: BZLF1_intron_2
+    gene: BZLF1
+    strand: "-"
+    donor:    {anchors: [90243], tol: 10}
+    acceptor: {anchors: [90366], tol: 10}
+    flags_set: [bzlf1_active]
+    counters: [n_lytic_junctions]
+    latency_class: lytic
+    priority: 10
+    motif_expected: [2]
+    provenance: "V01555.2 BZLF1 exon2-exon3 intron. LCL 102531->102654 (1001 reads 8/8), lifted 90243->90366."
+
+  - name: BSLF2_BMLF1_lytic
+    gene: BMLF1
+    strand: "-"
+    donor:    {anchors: [71834], tol: 10}
+    acceptor: {anchors: [71939], tol: 10}
+    flags_set: [bmlf1_active]
+    counters: [n_lytic_junctions]
+    latency_class: lytic
+    priority: 8
+    motif_expected: [2]
+    provenance: "BSLF2->BMLF1 lytic intron, dominant LCL signal (28715 reads 8/8). Manet 1989 EMBO J 8:1819. V01555.2 84122->84227 lifted to 71834->71939."
+    notes: "BMLF1/SM is an immediate-early lytic regulator; this splice is the strongest single non-host signal in LCL."
+
+  - name: BRLF1_BVRF1_IE
+    gene: BRLF1
+    strand: "-"
+    donor:    {anchors: [93158, 93161], tol: 10}
+    acceptor: {anchors: [97885], tol: 15}
+    flags_set: [brlf1_active]
+    counters: [n_lytic_junctions]
+    latency_class: lytic
+    priority: 8
+    motif_expected: [2]
+    provenance: "BRLF1 IE region -> BVRF1, LCL 16465+2047 reads 8/8. Long-range lytic transcript. V01555.2 105446/105449->110173 lifted to 93158/93161->97885."
+
+  - name: BTRF1_local_splice
+    gene: BTRF1
+    strand: "-"
+    donor:    {anchors: [92898], tol: 10}
+    acceptor: {anchors: [93837], tol: 10}
+    flags_set: [btrf1_active]
+    counters: [n_lytic_junctions]
+    latency_class: lytic
+    priority: 12
+    motif_expected: [2]
+    provenance: "BTRF1 internal splice, 5565 reads 8/8 LCL. V01555.2 105186->106125 lifted to 92898->93837."
+
+# ============================================================================
+# BART / RPMS1 ncRNA region
+# ============================================================================
+
+  - name: RPMS1_intron_3_4
+    gene: RPMS1
+    strand: "-"
+    donor:    {anchors: [156738], tol: 5}
+    acceptor: {anchors: [156845], tol: 5}
+    flags_set: [rpms1_active]
+    counters: [n_rpms1_junctions, n_bart_junctions]
+    latency_class: bart
+    priority: 5
+    motif_expected: [1]
+    provenance: "RPMS1 canonical exon3-exon4 splice. GTF-annotated. LCL 4859 reads 8/8. V01555.2 157196->157303 lifted to 156738->156845."
+
+  - name: RPMS1_intron_4_5
+    gene: RPMS1
+    strand: "-"
+    donor:    {anchors: [156929], tol: 5}
+    acceptor: {anchors: [158624], tol: 5}
+    flags_set: [rpms1_active]
+    counters: [n_rpms1_junctions, n_bart_junctions]
+    latency_class: bart
+    priority: 5
+    motif_expected: [1]
+    provenance: "RPMS1 canonical exon4-exon5 splice. GTF-annotated. LCL 6464 reads 8/8. V01555.2 157387->159082 lifted to 156929->158624."
+
+  - name: RPMS1_alternative_donors
+    gene: RPMS1
+    strand: "-"
+    donor:    {anchors: [157372, 158019, 158235, 158271, 158508], tol: 10}
+    acceptor: {anchors: [158624], tol: 5}
+    flags_set: [rpms1_active]
+    counters: [n_rpms1_junctions, n_bart_junctions]
+    latency_class: bart
+    priority: 10
+    motif_expected: [1]
+    provenance: "RPMS1 alternative 5' donors to exon5. LCL 5-8/8 samples. V01555.2 anchors 157830, 158477, 158693, 158729, 158966 lifted to 157372, 158019, 158235, 158271, 158508."
+
+  - name: BART_promoter_to_body
+    gene: BART
+    strand: "-"
+    donor:    {anchors: [124003, 111585, 72041, 90912], tol: 15}
+    acceptor: {anchors: [136361, 129199], tol: 15}
+    flags_set: [bart_active]
+    counters: [n_bart_junctions]
+    latency_class: bart
+    priority: 15
+    motif_expected: [1, 2]
+    provenance: "BART promoter-to-body splices. Dominant V01555.2 136291->148650 (40371 reads, lifted 124003->136361). 123873->141488 (1032, lifted 111585->129199). 103200->141488 (1430, lifted 90912->129199)."
+
+  - name: BART_minus_strand_unannotated
+    gene: BART_antisense
+    strand: "-"
+    donor:    {anchors: [40497], tol: 5}
+    acceptor: {range: [42712, 154542]}
+    flags_set: [bart_antisense_active]
+    counters: [n_bart_junctions]
+    latency_class: bart
+    priority: 20
+    motif_expected: [2]
+    provenance: "Donor at V01555.2:52785 (lifted 40497, minus strand) splices to multiple BART/lytic-region acceptors. 50000+ aggregate reads 8/8 LCL. Acceptor range [55000,155000] lifted to [42712,154542]."
+    notes: "Unannotated minus-strand transcript. Likely BHRF1/Cp-region antisense regulator. Investigate biology, but treat as BART-family for now."
+
+  - name: BART_general_intra_region
+    gene: BART
+    strand: "."
+    donor:    {range: [138352, 160538]}
+    acceptor: {range: [138352, 160538]}
+    max_gap: 30000
+    flags_set: [bart_active]
+    counters: [n_bart_junctions]
+    latency_class: bart
+    priority: 80
+    motif_expected: [1]   # GT-AG only: BART is '+'; CT-AC is a minus-strand gene
+    provenance: "Catch-all BART region local splicing (legacy BART_REGION). Fallback only if no specific BART pattern matched first. V01555.2 range [120000,155000] lifted to [107712,154542]."
+
+# ============================================================================
+# CASCADE: map flag combinations to final latency label
+# Order matters: first matching rule wins.
+# ============================================================================
+
+cascade:
+  - label: Lat_III_Lytic
+    requires_any:
+      - [ebna2_active, ebna3b_active, ebna3c_active]
+      - [bzlf1_active, bmlf1_active, brlf1_active, btrf1_active]
+    notes: >-
+      Lat III + active lytic cycle. Task 3.2 fix-pass (review Finding 2):
+      premise changed from `requires_all: [ebna2_active]` (EBNA2 specifically
+      mandatory, plus an EBNA3 AND a lytic marker both also mandatory -- an
+      accidental double-AND bug) to the same EBNA2/EBNA3 OR-premise the rest
+      of this cascade uses, matching _call_internal.py's hard-rule
+      `has_ebna23_active and has_sig_lytic` for this same branch.
+
+  - label: Latency_IIb
+    requires_all: [ebna2_active]
+    requires_any:
+      - [ebna3b_active, ebna3c_active]
+    forbids: [lmp1_active, lmp2a_active]
+    notes: >-
+      Task 3.2: EBNA2 + at least one EBNA3, but LMP-negative. Distinct from
+      Latency III (Messinger et al. 2019, mBio, PMID 31266868); previously
+      fell through to the Latency_III rule above since that rule didn't
+      check LMP status at all.
+
+  - label: Latency_II
+    requires_any:
+      - [lmp1_active, lmp2a_active]
+    forbids: [ebna2_active, ebna3b_active, ebna3c_active]
+
+  - label: Latency_I
+    requires_all: [qp_ebna1_active]
+    forbids: [ebna2_active, ebna3b_active, ebna3c_active, lmp1_active, lmp2a_active]
+    notes: "Qp-driven EBNA1 only - canonical Lat I"
+
+  - label: Wp_restricted
+    requires_all: [ebna_lp_active]
+    forbids: [ebna2_active]
+    notes: "Wp transcripts without EBNA2 - rare Wp-restricted Burkitt-like state"
+
+  - label: EBNA2_only
+    requires_all: [ebna2_active]
+    forbids: [ebna3b_active, ebna3c_active, lmp1_active, lmp2a_active]
+    notes: >-
+      EBNA2 active alone (no EBNA3, no LMP) -- the same EBNA2/3-active,
+      LMP-negative premise as Latency_IIb above with no EBNA3 corroboration.
+      _call_internal.py's _jl_map maps this label to Latency_IIb (Task 3.2;
+      previously mapped to Latency_III).
+
+  - label: Latency_III
+    requires_any:
+      - [ebna2_active, ebna3b_active, ebna3c_active]
+      - [lmp1_active, lmp2a_active]
+    notes: >-
+      Full Lat III: EBNA2 and/or EBNA3, LMP-positive. Either a full
+      EBNA2+EBNA3 combination or a LONE EBNA2/EBNA3 (partner not detected) is
+      sufficient for the EBNA2/EBNA3-active premise when LMP is also present
+      (Kempkes & Ling 2015, PMID 26428371; mirrors _call_internal.py's
+      hard-rule OR semantics for this same premise). LMP is the discriminator
+      vs Latency_IIb (Messinger et al. 2019, mBio, PMID 31266868: IIb-vs-III
+      is an LMP1/NFkB distinction). Positioned after EBNA2_only so that
+      rule's narrower, LMP-forbidding lone-EBNA2-no-LMP match still wins when
+      LMP is genuinely absent; this rule only fires once every earlier, more
+      specific rule (Lat_III_Lytic, EBNA2_only) has already failed to match.
+      Task 3.2 fix-pass (review Finding 3): the formerly-separate strict
+      "EBNA2 AND EBNA3 AND LMP" Latency_III rule was removed as redundant --
+      this rule's `requires_any: [[ebna2_active, ebna3b_active,
+      ebna3c_active], [lmp1_active, lmp2a_active]]` already matches that
+      exact case (EBNA2 present satisfies the first OR-group, EBNA3 present
+      also satisfies it, LMP present satisfies the second) with no other
+      rule positioned between them to intercept it; verified by exhaustive
+      enumeration over all flag combinations before/after removal (see
+      task-3.2-report.md).
+
+  - label: EBNA_LP_only
+    requires_all: [ebna_lp_active]
+    forbids: [ebna2_active, ebna3b_active, ebna3c_active, lmp1_active, lmp2a_active]
+
+  - label: Lytic_IE
+    requires_any:
+      - [bzlf1_active, bmlf1_active, brlf1_active, btrf1_active]
+    forbids: [ebna2_active, ebna3b_active, ebna3c_active, lmp1_active, lmp2a_active]
+    notes: "Lytic immediate-early without latency markers"
+
+  - label: LMP_only
+    requires_any:
+      - [lmp1_active, lmp2a_active]
+    notes: "LMP without other markers (fallback)"
+
+  - label: RPMS1_only
+    requires_all: [rpms1_active]
+    forbids: [ebna2_active, ebna3b_active, ebna3c_active, lmp1_active, lmp2a_active]
+    notes: "RPMS1 ncRNA - present across latency programs but distinctive when alone"
+
+  - label: BART_only
+    requires_all: [bart_active]
+    forbids: [ebna2_active, ebna3b_active, ebna3c_active, lmp1_active, lmp2a_active, rpms1_active]

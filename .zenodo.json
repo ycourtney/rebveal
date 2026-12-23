@@ -1,0 +1,29 @@
+{
+  "title": "rebveal: robust EBV enrichment and latency calling in single-cell RNA-seq",
+  "upload_type": "software",
+  "description": "rebveal finds EBV-infected B cells in 10x Genomics scRNA-seq data. Every droplet picks up some ambient viral RNA, so a simple \"1 or more EBV UMIs\" rule overcalls badly. rebveal realigns the raw reads to a combined human + EBV reference, models each sample's ambient EBV signal from its empty droplets and non-B cells, tests every B cell against that null, and reports FDR-controlled calls with a latency-program label and the evidence behind each one.",
+  "creators": [
+    {
+      "name": "Courtney, Ya'el C.",
+      "affiliation": "Stanford University, Division of Immunology and Rheumatology",
+      "orcid": "0000-0002-4562-500X"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "scRNA-seq",
+    "EBV",
+    "Epstein-Barr virus",
+    "latency",
+    "ambient-correction",
+    "viral-detection"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.21926075",
+      "relation": "references",
+      "resource_type": "dataset"
+    }
+  ]
+}

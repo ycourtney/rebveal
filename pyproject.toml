@@ -1,0 +1,123 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rebveal"
+version = "1.17.4"
+description = "Robust EBV enrichment and latency calling in single-cell RNA-seq"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Ya'el C. Courtney", email = "yaelccourtney1@users.noreply.github.com" },
+]
+keywords = ["scRNA-seq", "EBV", "Epstein-Barr virus", "latency", "ambient-correction", "viral-detection"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "numpy>=1.22",
+    "scipy>=1.9",
+    "pandas>=1.5",
+    "scikit-learn>=1.1",
+    "statsmodels>=0.13",
+    "pyyaml>=6.0",
+    "click>=8.0",
+    "pysam>=0.19",
+    "matplotlib>=3.9.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "black>=23.0",
+    "ruff>=0.1",
+]
+docs = [
+    "mkdocs>=1.5",
+    "mkdocs-material>=9.0",
+]
+
+[project.scripts]
+rebveal = "rebveal.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ycourtney/rebveal"
+Documentation = "https://github.com/ycourtney/rebveal#readme"
+Repository = "https://github.com/ycourtney/rebveal"
+Issues = "https://github.com/ycourtney/rebveal/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# Every file here is resolved at runtime via `Path(__file__).parent/...` (see
+# `_lowcomplexity_mask.py`, `_capture_mode.py`, `_capture_splice.py`,
+# `_enriched.py`) and DEFAULT-loaded by code paths with no CLI override, so a
+# built wheel/sdist must ship them all -- editable installs hide this because
+# they read straight from the source tree.
+# Patterns are RECURSIVE (`**/` matches zero or more directories). They used
+# to be flat, so `reference/*.gtf` did not match `reference/rescue/*.gtf` and
+# the rescued star_RESCUE substrate files -- EBV_DEL.fa, V01555_TRJUNC.fa,
+# ebv_rescue.gtf, ebv_junctions.tab, ebv_lowcomplexity_all.bed,
+# genomeParameters.txt and the two gate scripts, 44 KB total -- shipped in no
+# wheel at all. Every doc reference to them dangled for anyone who
+# pip-installed. `V01555_TRJUNC = 7,881 bp` is recorded nowhere else; without
+# it the tier-A "definitive circular episome" calls are not reproducible.
+rebveal = [
+    "reference/**/*.gtf",
+    "reference/**/*.fa",
+    "reference/**/*.fna",
+    "reference/**/*.fai",
+    "reference/**/*.bed",
+    "reference/**/*.yaml",
+    "reference/**/*.tsv",
+    "reference/**/*.tab",
+    "reference/**/*.txt",
+    "reference/**/*.md",
+    "reference/**/*.sh",
+]
+# `rebveal.splice` is its own subpackage (has its own `__init__.py`), so its
+# data needs its own package-data key -- `nc_007605.yaml`/`v01555_2.yaml` are
+# `load_default_patterns`'s bundled, default-loaded splice-classifier config.
+"rebveal.splice" = ["references/*.yaml"]
+
+[tool.uv]
+# Which interpreters uv.lock resolves for. This narrows the DEVELOPMENT
+# lockfile only. `requires-python` above is untouched, so `pip install` still
+# works on 3.9 and 3.10; pip never reads uv.lock.
+#
+# Without it the lock carries a separate pin set per supported Python, and the
+# 3.9 / 3.10 sets are stuck on releases with open advisories (Pillow 11.3.0 and
+# 12.3.0; the fix, 13.0.0, needs 3.11). Those pins protected nobody and kept
+# ~70 security alerts open.
+environments = ["python_version >= '3.11'"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.black]
+line-length = 100
+target-version = ["py39", "py310", "py311"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+]

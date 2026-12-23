@@ -1,0 +1,97 @@
+nc_gene	nc_coords	true_v01555_coords	strand	sig2_v01555_note_name	sig3_pfam	caller_gene	current_gtf_label_at_locus	current_gtf_coords	status	action	notes
+EBER1	(ncRNA, no CDS)	6629-6795	+	(ncRNA)	(ncRNA, no protein)	yes	EBER1	6629-6795	SPECIAL	leave unchanged (EBER1 6629-6795)	EBER small RNA, coords verified correct
+EBER2	(ncRNA, no CDS)	6956-7128	+	(ncRNA)	(ncRNA, no protein)	yes	EBER2	6956-7128	SPECIAL	leave unchanged (EBER2 6956-7128)	EBER small RNA, coords verified correct
+LMP-2A	166103-166458;58-272;360-458;540-788;871-951;1026-1196;1280-1495;1574-1680	166561-166916;58-272;360-458;540-788;871-951;1026-1196;1280-1495;1574-1680	+	(no note)	Herpes_LMP2 (pfam07415) [NC-RefSeq(source):YP_401631.1]	yes	(none)	-	SPECIAL	set LMP2A -> 166561-166916;58-272;360-458;540-788;871-951;1026-1196;1280-1495;1574-1680 (origin-wrap, documented)	TR/origin gene; all exons placed; gene spans genome origin/TR; edge-OK
+LMP-2B	59-272;360-458;540-788;871-951;1026-1196;1280-1495;1574-1680	59-272;360-458;540-788;871-951;1026-1196;1280-1495;1574-1680	+	(no note)	Herpes_LMP2 (pfam07415) [NC-RefSeq(source):YP_401632.1]	yes	(none)	-	SPECIAL	set LMP2B -> 59-272;360-458;540-788;871-951;1026-1196;1280-1495;1574-1680 (origin-wrap, documented)	TR/origin gene; all exons placed; gene spans genome origin/TR; edge-OK
+BNRF1	1736-5692	1736-5692	+	BNRF1	(not fetched)	no	EBNA-LP_exon	1736-5692	AGREE	set BNRF1 -> 1736-5692	Vnote=unnamed protein product; BNRF1 reading frame, 5 NX
+BCRF1	9675-10187	9675-10187	+	BCRF1	(not fetched)	no	BWRF1	9675-10187	AGREE	set BCRF1 -> 9675-10187	Vnote=unnamed protein product; BCRF1 reading frame
+BWRF1	12541-13692	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+EBNA-LP	Y1/Y2:35473-35505;35590-35694	47761-47793;47878-47982	+	(no note)	Herpes_LP (pfam03363) [NC-RefSeq(source):YP_401636.1]	yes	(none)	-	SPECIAL	set EBNA-LP_exon -> 47761-47793;47878-47982 (Y1/Y2)	EBNA-LP Y1/Y2 design; NO BWRF1 overlap (clean); edge-OK; Vnote=(none)
+BWRF1	15613-16764	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+BWRF1	18685-19836	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+BWRF1	21757-22908	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+BWRF1	24829-25980	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+BWRF1	27901-29052	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+BWRF1	30973-32124	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+BWRF1	34045-35196	UNMAPPED	+	-	(not fetched)	no	-	-	SPECIAL	cannot place (non-unique/repeat); leave to current GTF	UNMAPPED: non-unique/repeat
+EBNA-2	36216-37679	48504-49967	+	BYRF1	(no family region) [V01555.2-locus:CAA24877.1 no-family]	yes	BYRF1_EBNA2	48504-49967	AGREE	leave unchanged (verified; current GTF BYRF1_EBNA2 correct)	verified-OK; Vnote=unnamed protein product; BYRF1, encodes EBNA-2 (Da
+BHLF1	38287-40269	50575-52557	-	(no note)	(not fetched)	no	BHLF1	50575-52557	AGREE	set BHLF1 -> 50575-52557	Vnote=(none)
+BHRF1	42088-42663	54376-54951	+	(no note)	(not fetched)	no	(none)	-	AGREE	set BHRF1 -> 54376-54951	Vnote=(none)
+BFLF2	43691-44647	55979-56935	-	(no note)	(not fetched)	no	(none)	-	AGREE	set BFLF2 -> 55979-56935	Vnote=(none)
+BFLF1	44660-46237	56948-58525	-	BFLF1	(not fetched)	no	BHRF1	56948-58525	AGREE	set BFLF1 -> 56948-58525	Vnote=unnamed protein product; BFLF1 reading frame, 2 NX
+BFRF1A	46236-46643	58524-58931	+	BFRF1	(not fetched)	no	BFRF1A	58524-58931	AGREE	set BFRF1A -> 58524-58931	Vnote=unnamed protein product; BFRF1 early reading frame
+BFRF1	46603-47613	58891-59901	+	BFRF1	(not fetched)	no	BFLF2	58891-59901	AGREE	set BFRF1 -> 58891-59901	Vnote=unnamed protein product; BFRF1 early reading frame
+BFRF2	47520-49295	59808-61583	+	BFRF2	(not fetched)	no	BFLF1	59808-61583	AGREE	set BFRF2 -> 59808-61583	Vnote=unnamed protein product; BFRF2 early reading frame
+BFRF3	49219-49749	61507-62037	+	BFRF3	(not fetched)	no	BFRF3	61507-62037	AGREE	set BFRF3 -> 61507-62037	Vnote=unnamed protein product; BFRF3 early reading frame
+BPLF1	49790-59239	62078-71527	-	BPLF1	(not fetched)	no	BFRF2	62078-71527	AGREE	set BPLF1 -> 62078-71527	Vnote=unnamed protein product; BPLF1 reading frame, 1 NX
+BOLF1	59232-62951	71520-75239	-	BOLF1	(not fetched)	no	BPLF1	71520-75239	AGREE	set BOLF1 -> 71520-75239	Vnote=unnamed protein product; BOLF1 reading frame, 1 NX
+BORF1	62950-64044	75238-76332	+	BORF1	(not fetched)	no	BFRF1	75238-76332	AGREE	set BORF1 -> 75238-76332	Vnote=unnamed protein product; BORF1 late reading frame,
+BORF2	64119-66599	76407-78887	+	BORF2	(not fetched)	no	BOLF1	76407-78887	AGREE	set BORF2 -> 76407-78887	Vnote=unnamed protein product; BORF2 early reading frame
+BaRF1	66612-67520	78900-79808	+	BaRF1	(not fetched)	no	BORF1	78900-79808	AGREE	set BaRF1 -> 78900-79808	Vnote=unnamed protein product; BaRF1 early reading frame
+BMRF1	67611-68825	79899-81113	+	BMRF1	(not fetched)	no	BMRF1	79899-81113	AGREE	set BMRF1 -> 79899-81113	Vnote=unnamed protein product; BMRF1 early reading frame
+BMRF2	68830-69903	81118-82191	+	BMRF2	(not fetched)	no	BaRF1	81118-82191	AGREE	set BMRF2 -> 81118-82191	Vnote=unnamed protein product; BMRF2 early reading frame
+BSLF2/BMLF1	71940-72000;70455-71833	84228-84288;82743-84121	-	BMLF1	(not fetched)	no	BMLF1	82743-84059	AGREE	set BSLF2/BMLF1 -> 84228-84288;82743-84121	Vnote=unnamed protein product; BMLF1 early reading frame
+BSLF1	71969-74593	84257-86881	-	BSLF1	(not fetched)	no	BMLF1	84257-86881	AGREE	set BSLF1 -> 84257-86881	Vnote=unnamed protein product; BSLF1 reading frame, homo
+BSRF1	74636-75292	86924-87580	+	BSRF1	(not fetched)	no	BSLF2_BMLF1	86924-87580	AGREE	set BSRF1 -> 86924-87580	Vnote=unnamed protein product; BSRF1 reading frame
+BLLF3	75350-76186	87638-88474	-	BLLF3	(not fetched)	no	BSRF1	87638-88474	AGREE	set BLLF3 -> 87638-88474	Vnote=unnamed protein product; BLLF3 early reading frame
+BLRF1	76259-76567	88547-88855	+	BLRF1	(not fetched)	no	BLLF3	88547-88855	AGREE	set BLRF1 -> 88547-88855	Vnote=unnamed protein product; BLRF1 late reading frame
+BLRF2	76637-77125	88925-89413	+	BLRF2	(not fetched)	no	BLRF1	88925-89413	AGREE	set BLRF2 -> 88925-89413	Vnote=unnamed protein product; BLRF2 late reading frame,
+BLLF1	77142-79865	89430-92153	-	BLLF1b	(not fetched)	no	BLLF1	89430-92153	AGREE	set BLLF1 -> 89430-92153	Vnote=unnamed protein product; BLLF1b, late reading fram
+BLLF2	77279-77725	89567-90013	-	BLLF2	(not fetched)	no	BLRF2	89567-90013	AGREE	set BLLF2 -> 89567-90013	Vnote=unnamed protein product; BLLF2 early reading frame
+EBNA-3A	79955-80293;80382-82877	92243-92581;92670-95165	+	BLRF3	(not fetched)	no	BKRF2	92243-92602	AGREE	set EBNA-3A -> 92243-92581;92670-95165	Vnote=unnamed protein product; BLRF3 reading frame
+EBNA-3B/EBNA-3C	83065-83421;83500-85959	95353-95709;95788-98247	+	(no note)	PHA03378 (CDD:223065) [V01555.2-locus:CAA24858.1]	yes	EBNA3B	95788-98247	AGREE	leave unchanged (verified; current GTF EBNA3B correct)	verified-OK; Vnote=
+EBNA-3B/EBNA-3C	86083-86442;86517-89135	98371-98730;98805-101423	+	(no note)	PHA03377 (CDD:177614) [V01555.2-locus:CAA24859.1]	yes	EBNA3C	98805-101423	AGREE	leave unchanged (verified; current GTF EBNA3C correct)	verified-OK; Vnote=
+BZLF2	89157-89828	101445-102116	-	BZLF2	(not fetched)	no	BZLF2	101445-102116	AGREE	set BZLF2 -> 101445-102116	Vnote=unnamed protein product; BZLF2 reading frame 3x NX
+BZLF1	90367-90867;90138-90242;89922-90053	102655-103155;102426-102530;102210-102341	-	BZLF1	bZIP_AUREO-like (cd14809) [V01555.2-locus:CAA24861.1]	yes	BZLF1	102655-103155	AGREE	leave unchanged (verified; current GTF BZLF1 correct)	verified-OK; Vnote=unnamed protein product; BZLF1 reading frame, modi
+BRLF1	91078-92895	103366-105183	-	BRLF1	Herpes_TAF50 (pfam03326) [V01555.2-locus:CAA24814.1]	yes	BRLF1	103366-105183	AGREE	leave unchanged (verified; current GTF BRLF1 correct)	verified-OK; Vnote=unnamed protein product; BRLF1 reading frame, (imm
+BRRF1	92894-93826	105182-106114	+	BRRF1	(not fetched)	no	BTRF1	105182-106114	AGREE	set BRRF1 -> 105182-106114	Vnote=unnamed protein product; BRRF1 early reading frame
+BRRF2	94014-95627	106302-107915	+	BRRF2	(not fetched)	no	BXLF1	106302-107915	AGREE	set BRRF2 -> 106302-107915	Vnote=unnamed protein product; BRRF2 reading frame
+EBNA-1	95662-97587	107950-109875	+	BKRF1	EBV-NA1 (pfam02905) [V01555.2-locus:CAA24816.1]	yes	EBNA1	107950-109875	AGREE	leave unchanged (verified; current GTF EBNA1 correct)	verified-OK; Vnote=unnamed protein product; BKRF1 encodes EBNA-1 prot
+BKRF2	97670-98083	109958-110371	+	BKRF2	(not fetched)	no	BVRF1	109958-110371	AGREE	set BKRF2 -> 109958-110371	Vnote=unnamed protein product; BKRF2 reading frame
+BKRF3	98065-98832	110353-111120	+	BKRF3	(not fetched)	no	BVRF2	110353-111120	AGREE	set BKRF3 -> 110353-111120	Vnote=unnamed protein product; BKRF3 reading frame, homo
+BKRF4	98846-99499	111134-111787	+	BKRF4	(not fetched)	no	BVLF1	111134-111787	AGREE	set BKRF4 -> 111134-111787	Vnote=unnamed protein product; BKRF4 reading frame, cont
+BBLF4	99542-101971	111830-114259	-	BBLF4	(not fetched)	no	BILF2	111830-114259	AGREE	set BBLF4 -> 111830-114259	Vnote=unnamed protein product; BBLF4 early reading frame
+BBRF1	101916-103757	114204-116045	+	BBRF1	(not fetched)	no	BILF1	114204-116045	AGREE	set BBRF1 -> 114204-116045	Vnote=unnamed protein product; BBRF1 late reading frame,
+BBRF2	103660-104496	115948-116784	+	BBRF2	(not fetched)	no	BALF5	115948-116784	AGREE	set BBRF2 -> 115948-116784	Vnote=unnamed protein product; BBRF2 late reading frame,
+BBLF2/BBLF3	105227-106750;104493-105098	117515-119038;116781-117386	-	BBLF2	(not fetched)	no	BALF3	117515-119080	AGREE	set BBLF2/BBLF3 -> 117515-119038;116781-117386	Vnote=unnamed protein product; BBLF2 early reading frame
+BBRF3	106849-108066	119137-120354	+	BBRF3	(not fetched)	no	BALF2	119137-120354	AGREE	set BBRF3 -> 119137-120354	Vnote=unnamed protein product; BBRF3 late reading frame
+BBLF1	108459-108686	120747-120974	-	BBLF1	(not fetched)	no	BALF1	120747-120974	AGREE	set BBLF1 -> 120747-120974	Vnote=unnamed protein product; BBLF1 late reading frame,
+BGLF5	108641-110053	120929-122341	-	BGLF5	(not fetched)	no	BARF0	120929-122341	AGREE	set BGLF5 -> 120929-122341	Vnote=unnamed protein product; BGLF5 early reading frame
+BGLF4	110037-111326	122325-123614	-	BGLF4	(not fetched)	no	BGLF4	122328-123692	AGREE	set BGLF4 -> 122325-123614	Vnote=unnamed protein product; BGLF4 early reading frame
+BGLF3.5	111205-111666	123493-123954	-	BGLF4	(not fetched)	no	BGLF4	122328-123692	AGREE	set BGLF3.5 -> 123493-123954	Vnote=unnamed protein product; BGLF4 early reading frame
+BGLF3	111653-112651	123941-124939	-	BGLF3	(not fetched)	no	BNLF2b	123941-124939	AGREE	set BGLF3 -> 123941-124939	Vnote=unnamed protein product; BGLF3 reading frame
+BGRF1/BDRF1	112650-113585;116927-118063	124938-125873;129215-130351	+	BDRF1	(not fetched)	no	LMP2A	126851-128374	AGREE	set BGRF1/BDRF1 -> 124938-125873;129215-130351	Vnote=BDRF1 reading frame
+BGLF2	113575-114585	125863-126873	-	BGLF2	(not fetched)	no	LMP1	125863-126873	AGREE	set BGLF2 -> 125863-126873	Vnote=unnamed protein product; BGLF2 late reading frame,
+BGLF1	114563-116086	126851-128374	-	BGLF1	(not fetched)	no	LMP2A	126851-128374	AGREE	set BGLF1 -> 126851-128374	Vnote=unnamed protein product; BGLF1 late reading frame
+BDLF4	116056-116733	128344-129021	-	BDLF4	(not fetched)	no	LMP2B	128344-129021	AGREE	set BDLF4 -> 128344-129021	Vnote=unnamed protein product; BDLF4 early reading frame
+BDLF3.5	116712-116945	129000-129233	-	BDRF1	(not fetched)	no	BDLF3.5	129000-129233	AGREE	set BDLF3.5 -> 129000-129233	Vnote=BDRF1 reading frame
+BDLF3	118074-118778	130362-131066	-	BDLF3	(not fetched)	no	BNRF1	130362-131066	AGREE	set BDLF3 -> 130362-131066	Vnote=unnamed protein product; BDLF3 late reading frame 
+BDLF2	118839-120101	131127-132389	-	BDLF2	(not fetched)	no	BCRF1	131127-132389	AGREE	set BDLF2 -> 131127-132389	Vnote=unnamed protein product; BDLF2 late reading frame
+BDLF1	120112-121017	132400-133305	-	BDLF1	(not fetched)	no	BCRF2	132400-133305	AGREE	set BDLF1 -> 132400-133305	Vnote=unnamed protein product; BDLF1 late reading frame,
+BcLF1	121033-125178	133321-137466	-	BcLF1	(not fetched)	no	BKRF4	133321-137466	AGREE	set BcLF1 -> 133321-137466	Vnote=unnamed protein product; BcLF1 late reading frame,
+BcRF1	125177-127429	137465-139717	+	BcRF1	Herpes_UL87 (CDD:355701) [V01555.2-locus:CAA24795.1]	no	BBRF1	137991-139718	CONFLICT	set BcRF1 -> 137465-139717	edge-mismatch, possible indel; Vnote=unnamed protein product; BcRF1 reading frame
+BTRF1	127416-128630	139705-140919	+	BTRF1	(not fetched)	no	BBRF2	139642-140916	AGREE	set BTRF1 -> 139705-140919	Vnote=unnamed protein product; BTRF1 reading frame. Nort
+BXLF2	128627-130747	140916-143036	-	BXLF2	(not fetched)	no	BBLF4	140916-143036	AGREE	set BXLF2 -> 140916-143036	Vnote=unnamed protein product; BXLF2 late reading frame,
+BXLF1	130749-132572	143038-144861	-	BXLF1	(not fetched)	no	BXLF1	143038-144861	AGREE	set BXLF1 -> 143038-144861	Vnote=unnamed protein product; BXLF1 early reading frame
+BXRF1	132571-133317	144860-145606	+	BXRF1	(not fetched)	no	BBRF3	144860-145606	AGREE	set BXRF1 -> 144860-145606	Vnote=unnamed protein product; BXRF1 late reading frame,
+BVRF1	133127-134839	145416-147128	+	BVRF1	(not fetched)	no	BBLF1	145416-147128	AGREE	set BVRF1 -> 145416-147128	Vnote=unnamed protein product; BVRF1 early reading frame
+BVLF1	134809-135627	147098-147916	-	BVRF1	(not fetched)	no	BBLF1	145416-147128	AGREE	set BVLF1 -> 147098-147916	Vnote=unnamed protein product; BVRF1 early reading frame
+BVRF2	135638-137455	147927-149744	+	BVRF2	(not fetched)	no	BGLF5	147927-149744	AGREE	set BVRF2 -> 147927-149744	Vnote=unnamed protein product; BVRF2 early reading frame
+BdRF1	136418-137455	148707-149744	+	BdRF1	(not fetched)	no	BGLF4	148707-149744	AGREE	set BdRF1 -> 148707-149744	Vnote=unnamed protein product; BdRF1 reading frame; this
+BILF2	137490-138236	149779-150525	-	BILF2	(not fetched)	no	BGLF3	149779-150525	AGREE	set BILF2 -> 149779-150525	Vnote=unnamed protein product; BILF2 late reading frame 
+LF3	140570-143344	UNMAPPED	-	-	(not fetched)	no	-	-	SPECIAL	exclude (B95-8 deletion?) [LF3]	UNMAPPED: divergent/deleted
+LF2	149035-150324	UNMAPPED	-	-	(not fetched)	no	-	-	SPECIAL	exclude (B95-8 deletion?) [LF2]	UNMAPPED: divergent/deleted
+LF1	150285-151694	150743-152152	-	(no note)	Herpes_ORF11 (pfam04797) [NC-RefSeq(source):YP_401709.1]	no	LF1	150743-152152	CONFLICT	set LF1 -> 150743-152152	edge-mismatch, possible indel; Vnote=(none)
+RPMS1	150323-150348;155267-155552	155725-156010	+	BALF5	(not fetched)	no	RPMS1	155725-157195	SPECIAL	set RPMS1 -> 155725-156010 (some exons unmapped, documented)	partial map (some exons unmapped); Vnote=unnamed protein product; BALF5 DNA polymerase (ear
+BILF1	151703-152641	152161-153099	-	BILF1	(not fetched)	no	BILF1_CDS2	152161-153099	AGREE	set BILF1 -> 152161-153099	Vnote=unnamed protein product; BILF1 reading frame, memb
+BALF5	153241-156288	153699-156746	-	BALF5	(not fetched)	no	BALF5	153699-156746	AGREE	set BALF5 -> 153699-156746	Vnote=unnamed protein product; BALF5 DNA polymerase (ear
+BALF4	156291-158864	156749-159322	-	BALF4	(not fetched)	no	BGLF1	156749-159322	AGREE	set BALF4 -> 156749-159322	Vnote=unnamed protein product; BALF4 late reading frame 
+A73	156652-156737;156846-156928;158625-158751;159781-159865	157110-157195;157304-157386;159083-159209;160239-160323	+	BALF4	(not fetched)	no	BGLF1	156749-159322	AGREE	set A73 -> 157110-157195;157304-157386;159083-159209;160239-160323	Vnote=unnamed protein product; BALF4 late reading frame 
+BALF3	158851-160908	159309-161366	-	BALF3	(not fetched)	no	BDLF4	159312-161678	AGREE	set BALF3 -> 159309-161366	Vnote=unnamed protein product; BALF3 reading frame
+BARF0	159121-160536	159579-160994	+	BALF3	(not fetched)	no	RPMS1	159083-160989	AGREE	set BARF0 -> 159579-160994	Vnote=unnamed protein product; BALF3 reading frame
+BALF2	160926-164312	161384-164770	-	BALF2	(not fetched)	no	BALF2	161384-164770	AGREE	set BALF2 -> 161384-164770	Vnote=unnamed protein product; BALF2 early reading frame
+BALF1	164397-164945	164855-165403	-	BALF1	(not fetched)	no	BDLF1	164855-165517	AGREE	set BALF1 -> 164855-165403	Vnote=unnamed protein product; BALF1 early reading frame
+BARF1	165046-165711	165504-166169	+	BARF1	(not fetched)	no	BDLF2	165504-166169	AGREE	set BARF1 -> 165504-166169	Vnote=unnamed protein product; BARF1 reading frame
+BNLF2b	166540-166836	166998-167294	-	BNLF2b	(not fetched)	no	BcLF1	166998-167303	AGREE	set BNLF2b -> 166998-167294	Vnote=unnamed protein product; BNLF2b reading frame
+BNLF2a	166846-167028	167304-167486	-	BNLF2a	(not fetched)	no	BcRF1	167304-167486	AGREE	set BNLF2a -> 167304-167486	Vnote=unnamed protein product; BNLF2a reading frame
+LMP-1	168749-169016;168584-168670;167702-168507	169207-169474;169042-169128;168160-168965	-	(no note)	Herpes_LMP1 (pfam05297) [NC-RefSeq(source):YP_401722.1]	yes	(none)	-	AGREE	set LMP1 -> 169207-169474;169042-169128;168160-168965	Vnote=(none)

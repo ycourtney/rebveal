@@ -1,0 +1,19 @@
+### STAR   --runMode genomeGenerate      --runThreadN 12   --genomeDir star_RESCUE   --genomeFastaFiles hg38_ebv_RESCUE.fa      --limitSjdbInsertNsj 3000000   --outFileNamePrefix star_RESCUE/   --sjdbFileChrStartEnd ebv_junctions.tab      --sjdbGTFfile hg38_ebv_RESCUE.gtf   --sjdbOverhang 149
+### GstrandBit 32
+versionGenome	2.7.4a
+genomeType	Full
+genomeFastaFiles	hg38_ebv_RESCUE.fa 
+genomeSAindexNbases	14
+genomeChrBinNbits	18
+genomeSAsparseD	1
+genomeTransformType	None
+genomeTransformVCF	-
+sjdbOverhang	149
+sjdbFileChrStartEnd	ebv_junctions.tab 
+sjdbGTFfile	hg38_ebv_RESCUE.gtf
+sjdbGTFchrPrefix	-
+sjdbGTFfeatureExon	exon
+sjdbGTFtagExonParentTranscript	transcript_id
+sjdbGTFtagExonParentGene	gene_id
+sjdbInsertSave	Basic
+genomeFileSizes	3247466220 25195258179

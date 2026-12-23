@@ -1,0 +1,51 @@
+# Conda environment for rebveal.
+#
+# Its job is the external binaries pip cannot provide (STAR, samtools). The
+# last line installs rebveal itself in EDITABLE mode from the current
+# directory, so:
+#
+#     conda env create -f environment.yml     # MUST be run from the repo root
+#     conda activate rebveal
+#
+# Running it from anywhere else fails, because `pip: -e .` has no package to
+# install. If you only want the binaries, delete the `pip:` block below (or
+# just `conda install -c conda-forge -c bioconda star samtools`) and install
+# rebveal separately. See README "Install" and docs/install.md.
+#
+# The `defaults` channel is deliberately absent: it carries Anaconda Inc.'s
+# commercial terms of service, which many academic and company installations
+# are not licensed for. conda-forge + bioconda cover everything here.
+# `nodefaults` is what enforces that: without it conda appends whatever
+# channels the user's own ~/.condarc lists, `defaults` included. conda-forge is
+# listed first, as bioconda requires. If a solve is slow or fails, set
+# `conda config --set channel_priority strict` (bioconda's recommendation).
+#
+# Python bound: pyproject.toml requires >=3.9 with no upper bound, and CI
+# tests 3.9, 3.10, 3.11 and 3.12. The <3.13 cap below is a solver convenience so the
+# solve lands where bioconda actually has STAR and samtools builds. It is not
+# a claim that rebveal breaks on 3.13.
+#
+# STAR >= 2.7.11b and samtools >= 1.17 are the documented minimums. bioconda
+# has both for linux-64, linux-aarch64, osx-64 and osx-arm64.
+name: rebveal
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python>=3.9,<3.13
+  - pip
+  - star>=2.7.11b
+  - samtools>=1.17
+  - numpy>=1.22
+  - scipy>=1.9
+  - pandas>=1.5
+  - scikit-learn>=1.1
+  - statsmodels>=0.13
+  - pyyaml>=6.0
+  - click>=8.0
+  - pysam>=0.19
+  - matplotlib>=3.9.4
+  - pip:
+      # Editable install of THIS checkout. Requires cwd == repo root.
+      - -e .

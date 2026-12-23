@@ -1,0 +1,16 @@
+# Calling config for the mini example. Points `rebveal call` at the
+# rebveal_cell_genes.pkl / rebveal_ncount.csv / rebveal_metadata.csv that
+# `rebveal build-counts` + `rebveal annotate-cells` write into output_dir
+# (see examples/README.md for the full command sequence).
+samples:
+  - name: "S1"
+
+output_dir: "results"
+
+pipeline:
+  fdr_t3: 0.01
+  fdr_t4: 0.01
+  paired: false
+
+latency_genes: [EBER1, EBER2, LMP1, LMP2A]
+lytic_genes: [BZLF1]

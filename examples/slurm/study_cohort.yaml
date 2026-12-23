@@ -1,0 +1,105 @@
+# ONE config for the whole cohort. The SLURM array picks a sample per task with
+# `rebveal run --sample-index $SLURM_ARRAY_TASK_ID`, so there is no need to
+# duplicate this file per sample.
+#
+# Why not just list them and run once? `rebveal run` iterates samples
+# SEQUENTIALLY. Measured on 10x 5' v3 libraries of about 1e9 read pairs, one
+# sample takes 18.5 to 28.5 h at 16 threads, so 12 of them in one job is 9 to
+# 14 days. And in-process parallelism is not the answer either: each such
+# sample wants 16 cores and 128 GB or more (64 GB is tight; run_cohort.sbatch
+# asks for 192 GB), so they cannot share a node. The scheduler is the right
+# place. Smaller libraries need less; nothing smaller was benchmarked. The
+# floor is about 32 GB, which STAR needs to load a GRCh38 index at all.
+#
+# Splitting costs nothing statistically: BH FDR is already applied per-sample
+# (pooling across samples with different null regimes violates BH's shared-null
+# assumption), so per-sample jobs give the same calls as one big config.
+
+# Every /path/to/... below is a placeholder. Replace them all: `rebveal run`
+# checks each path before it starts and lists every one that does not exist.
+
+output_dir: /path/to/results/mycohort      # --sample writes to <this>/<name>/
+
+# COMBINED host+EBV index. Never EBV-only: with no host to compete for the
+# alignment, host reads force-map onto the 172 kb viral genome and inflate
+# calls in proportion to plasmablast content.
+#   rebveal fetch-index --out /path/to/refs      (needs about 60 GB free at the peak, 29 GB after)
+star_index: /path/to/refs/GRCh38-EBV1complete
+
+# MUST match the chemistry. 5' v3 -> 3M-5pgex-jan-2023.txt.
+whitelist: /path/to/3M-5pgex-jan-2023.txt
+
+# REQUIRED: none | v1 | v2 | v2.2 | latency16 | twist. rebveal cannot infer this from the
+# FASTQs, and guessing gives a clean run with wrong numbers. This is the
+# PHYSICAL prep. It also sets where EBV molecules are counted from by default:
+#
+#   none        standard 10x GEX library, no EBV enrichment   counted from ebv_only.bam  <-- most cohorts
+#   v1 | v2 | v2.2   EBVseq primer-enriched library           counted from the STARsolo matrix
+#   latency16   EBVseq latency-staging pool                   counted from ebv_only.bam
+#   twist       TWIST hybridisation capture (provisional)     counted from ebv_only.bam
+#
+# `count_substrate: bam` or `count_substrate: matrix` overrides that default.
+#
+# none, v1 and twist work out of the box. v2, v2.2 and latency16 need primer
+# panel files that are not in the public package (available from the author
+# on request). Once you have them, name their directory here or export
+# REBVEAL_PANEL_DIR. Layout: <dir>/<name>.yaml (V01555.2 coordinates) and
+# <dir>/nc007605/<name>.yaml (NC_007605 coordinates).
+# panel_dir: /path/to/ebvseq_panels
+#
+# One config is one prep: this key applies to every sample below, so a
+# standard library and an enriched library cannot share a file. For enriched
+# libraries, run the standard (GEX) libraries from their own config with
+# `library_prep: none`, and in the enriched config set `gex_absent_ack: true`
+# and give each sample `paired_cellranger_dir:` (the outs/ of its GEX run), so
+# its cell list comes from the GEX library. Without `gex_absent_ack` a config
+# of enriched libraries stops. Complete examples: docs/getting_started.md,
+# "Variation: primer-enriched (EBVseq) libraries".
+library_prep: none
+
+samples:
+  # r1/r2 are the RAW sequencer FASTQs, not derived from cellranger_dir: a
+  # CellRanger BAM never stores R1's own cDNA span (only CR/UR tags plus R2),
+  # and in 5' chemistry R1 is nearly as big as R2 because everything past the
+  # first 28 bp is cDNA.
+  #
+  # cellranger_dir is the outs/-equivalent directory ITSELF: the one that
+  # directly contains filtered_feature_bc_matrix/. That matrix is the only
+  # thing rebveal reads from it. It never opens possorted_genome_bam.bam, so
+  # Cell Ranger's BAMs can be deleted.
+  - name: SAMPLE_01
+    r1: /path/to/SAMPLE_01_R1_001.fastq.gz
+    r2: /path/to/SAMPLE_01_R2_001.fastq.gz
+    cellranger_dir: /path/to/SAMPLE_01/outs
+  - name: SAMPLE_02
+    r1: /path/to/SAMPLE_02_R1_001.fastq.gz
+    r2: /path/to/SAMPLE_02_R2_001.fastq.gz
+    cellranger_dir: /path/to/SAMPLE_02/outs
+
+# metadata: /path/to/celltypes.csv   # optional; beats the built-in marker pass
+
+pipeline:
+  fdr_t3: 0.01
+  fdr_t4: 0.01
+  paired: false
+
+# --- chemistry -------------------------------------------------------------
+# STARsolo --soloStrand: Reverse for 10x 5', Forward for 10x 3'. Left unset it
+# is `auto`, which reads the chemistry off R1 when R1 is long enough to show it
+# (TSO = 5', poly(dT) = 3') and otherwise uses Reverse.
+#
+# A 28 bp R1 cannot show it. So a 10x 3' library with a 28 bp R1 MUST set
+# Forward here, or every read is counted against the opposite-strand gene and
+# nothing errors. Also settable per sample (`- {name: ..., solo_strand: Forward}`).
+#
+# solo_strand: Forward
+
+# --- resources -------------------------------------------------------------
+# Leave unset: --limitBAMsortRAM and --runThreadN are sized from the job's own
+# SLURM/cgroup allocation, so --cpus-per-task and --mem are the only knobs.
+# Override only if you need to:
+#
+# star_threads: 16              # STAR --runThreadN
+# threads: 4                    # pigz workers for EXTRACT only; not STAR
+# limit_bam_sort_ram: 48000000000
+# bam_sorting_bins: 200         # more bins -> proportionally less sort RAM

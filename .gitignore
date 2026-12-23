@@ -1,0 +1,134 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Tests
+.coverage
+.pytest_cache/
+htmlcov/
+.tox/
+.cache
+coverage.xml
+*.cover
+
+# Docs
+docs/_build/
+site/
+
+# Data (too large to commit)
+*.bam
+*.bam.bai
+
+# ...except the Raji ground-truth fixture. It is 287 KB because it was built by
+# BARCODE subsetting rather than read downsampling, so molecule structure is
+# exact and the golden counts (197 EBV+ cells, 834 molecules, 45 genes) are
+# reproducible from a clean clone. Ignoring it leaves the only ground-truth
+# test in the suite with no input.
+!tests/fixtures/raji/raji_fixture.bam
+!tests/fixtures/raji/raji_fixture.bam.bai
+*.fastq.gz
+*.fq.gz
+*.mtx
+*.mtx.gz
+# ...except the mini fixtures. examples/README.md says they are checked in, and the Tier-0
+# smoke test is the first thing a new install runs; without these it fails on a fresh clone.
+# 584 bytes total.
+!examples/mini/**/*.mtx
+!examples/mini/**/*.mtx.gz
+*.pkl
+*.rds
+*.h5ad
+*.h5
+*.sam
+*.cram
+
+# Large reference files (document how to download instead)
+reference/star_index/
+reference/*.fa
+reference/*.fasta
+!reference/ebv_v01555.2.gtf
+
+# Outputs
+outputs/
+results/
+logs/
+*.log
+*.out
+*.err
+
+# Secrets
+.env
+.env.local
+settings.json
+credentials.json
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Local-only archive and worktrees
+archive/
+.worktrees/
+
+# Local environments and smoke-test output
+.venv/
+.smoke_tier1/
+
+# Cohort working directories hold run outputs and per-barcode calls. Only the
+# public example cohort is tracked. Written as `dir/*` + negation because git
+# cannot re-include anything under an excluded directory.
+cohorts/*
+!cohorts/younis/
+
+# Drafts, planning notes and other working documents
+paper/
+feasibility/
+validation_*/
+FACT_SHEET*
+*.docx
+docs/superpowers/
+docs/DEPRECATED_COPIES_*.md
+_EBNA1*
+
+# Working notes stay out; the adapter under it is shipping code the smoke test
+# runs, so it is re-included.
+docs/consolidation/*
+!docs/consolidation/adapters/
+
+# R session leak
+*.Rhistory
+
+# Reference sidecar written beside each pickle at run time.
+*.pkl.reference.json

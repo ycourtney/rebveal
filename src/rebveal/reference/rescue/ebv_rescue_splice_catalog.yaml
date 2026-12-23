@@ -1,0 +1,1282 @@
+# Documented EBV splice junctions, star_RESCUE build (V01555.2 + EBV_DEL + V01555_TRJUNC).
+# REBUILT 2026-08-11 by tools/twist/make_splice_catalog.py from
+# src/rebveal/reference/rescue/ebv_rescue.gtf with all three contig FASTAs, after
+# correcting that GTF's EBNA-LP exon model (it had modelled the gene as 12 copies
+# of the BWRF1 ORF block, an intronless frame inside the EBNA-LP intron).
+#
+# Entries carry `contig`: coordinates are NOT interchangeable between contigs.
+# `degenerate_group` marks junctions that are equivalent placements inside the
+# 11-copy IR1 array -- collapse on it before counting anything per entry.
+# The 7 `lifted_from` long-range EBNA U-exon joins and the 1 `snapped` BZLF1
+# entry are NOT GTF-derivable and are preserved across rebuilds by hand.
+#
+# donor    = 1-based coord of the intron's first base (low ref coord)
+# acceptor = 1-based coord of the intron's last base (high ref coord)
+# 75 junctions, 75 canonical, 0 flagged non-canonical.
+- name: BART_intron1
+  gene: BART
+  contig: EBV_DEL
+  donor: 9990
+  acceptor: 10199
+  strand: +
+  intron_len: 210
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_intron2
+  gene: BART
+  contig: EBV_DEL
+  donor: 10355
+  acceptor: 10513
+  strand: +
+  intron_len: 159
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP2B_intron1
+  gene: LMP2B
+  contig: V01555.2
+  donor: 273
+  acceptor: 359
+  strand: +
+  intron_len: 87
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP2B_intron2
+  gene: LMP2B
+  contig: V01555.2
+  donor: 459
+  acceptor: 539
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP2B_intron3
+  gene: LMP2B
+  contig: V01555.2
+  donor: 789
+  acceptor: 870
+  strand: +
+  intron_len: 82
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP2B_intron4
+  gene: LMP2B
+  contig: V01555.2
+  donor: 952
+  acceptor: 1025
+  strand: +
+  intron_len: 74
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP2B_intron5
+  gene: LMP2B
+  contig: V01555.2
+  donor: 1197
+  acceptor: 1279
+  strand: +
+  intron_len: 83
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP2B_intron6
+  gene: LMP2B
+  contig: V01555.2
+  donor: 1496
+  acceptor: 1573
+  strand: +
+  intron_len: 78
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP2A_intron1
+  gene: LMP2A
+  contig: V01555.2
+  donor: 166917
+  acceptor: 359
+  strand: +
+  intron_len: 5724
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  origin_wrapping: true
+- name: EBNA-LP_locus_intron1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 11480
+  acceptor: 11625
+  strand: +
+  intron_len: 146
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: EBNA-LP_locus_intron2
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 11658
+  acceptor: 14558
+  strand: +
+  intron_len: 2901
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: EBNA-LP_locus_intron3
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 14620
+  acceptor: 14700
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r1_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 14833
+  acceptor: 47760
+  strand: +
+  intron_len: 32928
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_intron5
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 47794
+  acceptor: 47877
+  strand: +
+  intron_len: 84
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: EBNA-LP_locus_14833_17625
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 14833
+  acceptor: 17625
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_17692_17772
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 17692
+  acceptor: 17772
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r2_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 17905
+  acceptor: 47760
+  strand: +
+  intron_len: 29856
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_17905_20697
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 17905
+  acceptor: 20697
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron7
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 20764
+  acceptor: 20844
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r3_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 20977
+  acceptor: 47760
+  strand: +
+  intron_len: 26784
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_20977_23769
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 20977
+  acceptor: 23769
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron9
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 23836
+  acceptor: 23916
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r4_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 24049
+  acceptor: 47760
+  strand: +
+  intron_len: 23712
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_24049_26841
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 24049
+  acceptor: 26841
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron11
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 26908
+  acceptor: 26988
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r5_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 27121
+  acceptor: 47760
+  strand: +
+  intron_len: 20640
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_27121_29913
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 27121
+  acceptor: 29913
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron13
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 29980
+  acceptor: 30060
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r6_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 30193
+  acceptor: 47760
+  strand: +
+  intron_len: 17568
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_30193_32985
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 30193
+  acceptor: 32985
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron15
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 33052
+  acceptor: 33132
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r7_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 33265
+  acceptor: 47760
+  strand: +
+  intron_len: 14496
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_33265_36057
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 33265
+  acceptor: 36057
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron17
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 36124
+  acceptor: 36204
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r8_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 36337
+  acceptor: 47760
+  strand: +
+  intron_len: 11424
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_36337_39129
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 36337
+  acceptor: 39129
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron19
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 39196
+  acceptor: 39276
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r9_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 39409
+  acceptor: 47760
+  strand: +
+  intron_len: 8352
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_39409_42201
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 39409
+  acceptor: 42201
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron21
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 42268
+  acceptor: 42348
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r10_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 42481
+  acceptor: 47760
+  strand: +
+  intron_len: 5280
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_42481_45273
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 42481
+  acceptor: 45273
+  strand: +
+  intron_len: 2793
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_W1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_locus_intron23
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 45340
+  acceptor: 45420
+  strand: +
+  intron_len: 81
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W1_to_W2
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+- name: EBNA-LP_W2_r11_to_Y1
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 45553
+  acceptor: 47760
+  strand: +
+  intron_len: 2208
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  degenerate_group: EBNA-LP_W2_to_Y1
+  provenance: 'Exon model from the GenBank V01555.2 feature table: W1=14554-14619 (66 bp), W2=14701-14832
+    (132 bp) at +3072k, Y1=47761-47793, Y2=47878-47999. The superseded 13689+3072k donors were the end
+    of the BWRF1 ORF (12541-13692), which lies INSIDE the EBNA-LP intron and is not a splice site.'
+  degeneracy: 'All 11 IR1 W repeats are sequence-identical, so a read crossing this junction cannot be
+    assigned to a repeat: in the Raji fixture the W2->Y1 set shares 99 alignment records from 6 unique
+    fragments, every one MAPQ=0 NH=11. Equivalent placements of one junction, not N junctions. Collapse
+    on degenerate_group before counting; _capture_splice applies no NH/MAPQ filter.'
+  evidence:
+    unique_fragments: 6
+    alignment_records: 99
+    mapq: 0
+    nh: 11
+    source: tests/fixtures/raji/raji_fixture.bam
+- name: EBNA-LP_locus_14411_14558
+  gene: EBNA-LP_locus
+  contig: V01555.2
+  donor: 14411
+  acceptor: 14558
+  strand: +
+  intron_len: 148
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BMLF1_intron1
+  gene: BMLF1
+  contig: V01555.2
+  donor: 84122
+  acceptor: 84227
+  strand: '-'
+  intron_len: 106
+  program: lytic
+  motif: CT-AC
+  donor_dinuc: CT
+  acceptor_dinuc: AC
+  canonical: true
+- name: EBNA3A_intron1
+  gene: EBNA3A
+  contig: V01555.2
+  donor: 92582
+  acceptor: 92669
+  strand: +
+  intron_len: 88
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: EBNA3B_intron1
+  gene: EBNA3B
+  contig: V01555.2
+  donor: 95710
+  acceptor: 95787
+  strand: +
+  intron_len: 78
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: EBNA3C_intron1
+  gene: EBNA3C
+  contig: V01555.2
+  donor: 98731
+  acceptor: 98804
+  strand: +
+  intron_len: 74
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BZLF1_intron2
+  gene: BZLF1
+  contig: V01555.2
+  donor: 102531
+  acceptor: 102654
+  strand: '-'
+  intron_len: 124
+  program: lytic
+  motif: CT-AC
+  donor_dinuc: CT
+  acceptor_dinuc: AC
+  canonical: true
+- name: BBLF2_BBLF3_intron1
+  gene: BBLF2_BBLF3
+  contig: V01555.2
+  donor: 117387
+  acceptor: 117514
+  strand: '-'
+  intron_len: 128
+  program: lytic
+  motif: CT-AC
+  donor_dinuc: CT
+  acceptor_dinuc: AC
+  canonical: true
+- name: BGRF1_BDRF1_intron1
+  gene: BGRF1_BDRF1
+  contig: V01555.2
+  donor: 125874
+  acceptor: 129214
+  strand: +
+  intron_len: 3341
+  program: lytic
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_150770_155724
+  gene: BART
+  contig: V01555.2
+  donor: 150770
+  acceptor: 155724
+  strand: +
+  intron_len: 4955
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_157196_157303
+  gene: BART
+  contig: V01555.2
+  donor: 157196
+  acceptor: 157303
+  strand: +
+  intron_len: 108
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_intron3
+  gene: BART
+  contig: V01555.2
+  donor: 157387
+  acceptor: 159082
+  strand: +
+  intron_len: 1696
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_150770_151735
+  gene: BART
+  contig: V01555.2
+  donor: 150770
+  acceptor: 151735
+  strand: +
+  intron_len: 966
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_151842_155724
+  gene: BART
+  contig: V01555.2
+  donor: 151842
+  acceptor: 155724
+  strand: +
+  intron_len: 3883
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_intron4
+  gene: BART
+  contig: V01555.2
+  donor: 159210
+  acceptor: 160238
+  strand: +
+  intron_len: 1029
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_155808_156984
+  gene: BART
+  contig: V01555.2
+  donor: 155808
+  acceptor: 156984
+  strand: +
+  intron_len: 1177
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_156007_156089
+  gene: BART
+  contig: V01555.2
+  donor: 156007
+  acceptor: 156089
+  strand: +
+  intron_len: 83
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_156297_156984
+  gene: BART
+  contig: V01555.2
+  donor: 156297
+  acceptor: 156984
+  strand: +
+  intron_len: 688
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_153987_155724
+  gene: BART
+  contig: V01555.2
+  donor: 153987
+  acceptor: 155724
+  strand: +
+  intron_len: 1738
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_159210_159897
+  gene: BART
+  contig: V01555.2
+  donor: 159210
+  acceptor: 159897
+  strand: +
+  intron_len: 688
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_160068_160238
+  gene: BART
+  contig: V01555.2
+  donor: 160068
+  acceptor: 160238
+  strand: +
+  intron_len: 171
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: BART_intron5
+  gene: BART
+  contig: V01555.2
+  donor: 160377
+  acceptor: 160727
+  strand: +
+  intron_len: 351
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+- name: LMP1_intron1
+  gene: LMP1
+  contig: V01555.2
+  donor: 168966
+  acceptor: 169041
+  strand: '-'
+  intron_len: 76
+  program: latency
+  motif: CT-AC
+  donor_dinuc: CT
+  acceptor_dinuc: AC
+  canonical: true
+- name: LMP1_intron2
+  gene: LMP1
+  contig: V01555.2
+  donor: 169129
+  acceptor: 169206
+  strand: '-'
+  intron_len: 78
+  program: latency
+  motif: CT-AC
+  donor_dinuc: CT
+  acceptor_dinuc: AC
+  canonical: true
+- name: BZLF1_intron1
+  gene: BZLF1
+  donor: 102342
+  acceptor: 102421
+  strand: '-'
+  intron_len: 80
+  program: lytic
+  motif: CT-AC
+  donor_dinuc: CT
+  acceptor_dinuc: AC
+  canonical: true
+  snapped:
+    donor_shift: 3
+    acceptor_shift: -1
+  contig: V01555.2
+- name: EBNA2_leader_join
+  gene: BYRF1_EBNA2
+  donor: 48000
+  acceptor: 48385
+  strand: +
+  intron_len: 386
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  lifted_from:
+    reference: NC_007605.1
+    donor: 35712
+    acceptor: 36097
+  contig: V01555.2
+- name: EBNA1_Q_to_U_join
+  gene: EBNA1
+  donor: 62459
+  acceptor: 67477
+  strand: +
+  intron_len: 5019
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  lifted_from:
+    reference: NC_007605.1
+    donor: 50171
+    acceptor: 55189
+  contig: V01555.2
+- name: EBNA_leader_to_U_join
+  gene: EBNA_leader
+  donor: 48000
+  acceptor: 67477
+  strand: +
+  intron_len: 19478
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  lifted_from:
+    reference: NC_007605.1
+    donor: 35712
+    acceptor: 55189
+  contig: V01555.2
+- name: EBNA3A_U_join
+  gene: EBNA3A
+  donor: 67650
+  acceptor: 92237
+  strand: +
+  intron_len: 24588
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  lifted_from:
+    reference: NC_007605.1
+    donor: 55362
+    acceptor: 79949
+  contig: V01555.2
+- name: EBNA3B_U_join
+  gene: EBNA3B
+  donor: 67650
+  acceptor: 95307
+  strand: +
+  intron_len: 27658
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  lifted_from:
+    reference: NC_007605.1
+    donor: 55362
+    acceptor: 83019
+  contig: V01555.2
+- name: EBNA3C_U_join
+  gene: EBNA3C
+  donor: 67650
+  acceptor: 98363
+  strand: +
+  intron_len: 30714
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  lifted_from:
+    reference: NC_007605.1
+    donor: 55362
+    acceptor: 86075
+  contig: V01555.2
+- name: EBNA1_U_join
+  gene: EBNA1
+  donor: 67650
+  acceptor: 107941
+  strand: +
+  intron_len: 40292
+  program: latency
+  motif: GT-AG
+  donor_dinuc: GT
+  acceptor_dinuc: AG
+  canonical: true
+  long_intron_review: true
+  lifted_from:
+    reference: NC_007605.1
+    donor: 55362
+    acceptor: 95653
+  contig: V01555.2
