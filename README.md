@@ -8,7 +8,7 @@ realigns the raw reads to a combined human + EBV reference, models each sample's
 EBV signal from its empty droplets and non-B cells, tests every B cell against that null,
 and reports FDR-controlled calls with a latency-program label and the evidence behind each one.
 
-New here? Go to **[docs/getting_started.md](docs/getting_started.md)**. It takes you from
+New here? Go to **[docs/getting_started.md](https://github.com/ycourtney/rebveal/blob/main/docs/getting_started.md)**. It takes you from
 install to calls on your own data in one linear path.
 
 ## Status
@@ -19,10 +19,10 @@ versions, so record the version with every result.
 | | Supported |
 |---|---|
 | Linux x86-64 | everything, including alignment |
-| macOS | install, `selftest`, `make smoke`, calling. Alignment of real data isn't supported ([details](docs/install.md#platforms)) |
+| macOS | install, `selftest`, `make smoke`, calling. Alignment of real data isn't supported ([details](https://github.com/ycourtney/rebveal/blob/main/docs/install.md#platforms)) |
 | 10x 5' gene expression (v2, v3) | yes, the default |
 | 10x 3' gene expression | yes since 1.17.2, tested on synthetic reads only |
-| Primer-enriched EBVseq libraries | `v1` out of the box. `v2`, `v2.2` and `latency16` need panel files that aren't in this package ([how to get them](docs/pipeline.md#primer-panel-files)) |
+| Primer-enriched EBVseq libraries | `v1` out of the box. `v2`, `v2.2` and `latency16` need panel files that aren't in this package ([how to get them](https://github.com/ycourtney/rebveal/blob/main/docs/pipeline.md#primer-panel-files)) |
 | Hybridisation capture (`twist`) | provisional |
 | Python | 3.9 to 3.12 |
 
@@ -34,7 +34,7 @@ conda env create -f environment.yml && conda activate rebveal   # Python, STAR, 
 rebveal selftest                                                # no data needed
 ```
 
-Other routes (pip without a clone, `uv`) are in [docs/install.md](docs/install.md). rebveal needs `STAR` and `samtools` on `PATH` for alignment.
+Other routes (pip without a clone, `uv`) are in [docs/install.md](https://github.com/ycourtney/rebveal/blob/main/docs/install.md). rebveal needs `STAR` and `samtools` on `PATH` for alignment.
 
 ## Quickstart
 
@@ -63,7 +63,7 @@ less results/my_study/S1/ebv_positive_cells.csv
 ```
 
 Each step, the variations (3' chemistry, enriched libraries, your own cell types) and a
-SLURM array for cohorts are explained in [docs/getting_started.md](docs/getting_started.md).
+SLURM array for cohorts are explained in [docs/getting_started.md](https://github.com/ycourtney/rebveal/blob/main/docs/getting_started.md).
 
 Resources, measured on 10x 5' v3 libraries of about 1e9 read pairs at 16 threads: 18.5 to
 28.5 h per sample, 128 GB of memory works and 64 GB is tight (the SLURM template asks for
@@ -101,7 +101,7 @@ Per study:
 5. **call**: ambient model, per-cell test, FDR, latency labels, output files
 
 Finished stages are skipped on a rerun. `--force` redoes everything. Each stage is also a
-standalone command; see [docs/pipeline.md](docs/pipeline.md).
+standalone command; see [docs/pipeline.md](https://github.com/ycourtney/rebveal/blob/main/docs/pipeline.md).
 
 ## Outputs
 
@@ -124,7 +124,7 @@ results/my_study/S1/
 The two extracted FASTQs are a second copy of your reads, about as big as the input. Only
 the align stage reads them, so they can be deleted once `S1/star/ebv_only.bam` exists.
 Every file is described in
-[docs/getting_started.md](docs/getting_started.md#8-read-the-outputs).
+[docs/getting_started.md](https://github.com/ycourtney/rebveal/blob/main/docs/getting_started.md#8-read-the-outputs).
 
 `ebv_positive_cells.csv` opens with a commented header: the headline count, the rate per
 10,000 B cells, an evidence ladder, this run's own false-positive check, and every caveat
@@ -135,11 +135,11 @@ of `positive_cells.csv` is a different thing: a `medium` there is still a call.)
 `rebveal verify results/my_study/S1` reports which rebveal version and reference produced a
 result set.
 
-Loading calls into Seurat or scanpy: [docs/integration.md](docs/integration.md).
+Loading calls into Seurat or scanpy: [docs/integration.md](https://github.com/ycourtney/rebveal/blob/main/docs/integration.md).
 
 ## Before you trust a number
 
-The short version. The full version is [docs/interpreting_results.md](docs/interpreting_results.md).
+The short version. The full version is [docs/interpreting_results.md](https://github.com/ycourtney/rebveal/blob/main/docs/interpreting_results.md).
 
 - **A zero is undetermined.** A sample with no calls has an upper bound. Don't report it as EBV-negative.
 - **Always align to a combined human + EBV index.** With an EBV-only index, human reads
@@ -176,7 +176,7 @@ set).
 ```
 
 GitHub's "Cite this repository" button gives the same citation, built from
-[`CITATION.cff`](CITATION.cff). The software has no DOI yet. One will be listed here once
+[`CITATION.cff`](https://github.com/ycourtney/rebveal/blob/main/CITATION.cff). The software has no DOI yet. One will be listed here once
 the first archived release exists.
 
 If you aligned to the index that `rebveal fetch-index` downloads, cite it as well, in
@@ -190,27 +190,27 @@ That DOI covers every release of the index. The release `fetch-index` downloads 
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](https://github.com/ycourtney/rebveal/blob/main/LICENSE).
 
 ## Documentation
 
 | Page | What it covers |
 |---|---|
-| [docs/getting_started.md](docs/getting_started.md) | the full walkthrough, with a troubleshooting table |
-| [docs/interpreting_results.md](docs/interpreting_results.md) | what a call means and its limits |
-| [docs/install.md](docs/install.md) | every install route, platforms, external tools |
-| [docs/pipeline.md](docs/pipeline.md) | each stage as a standalone command, and every `study.yaml` key |
-| [docs/build_index.md](docs/build_index.md) | reference frames, building your own index, checking an index |
-| [docs/diagnostics.md](docs/diagnostics.md) | reading `rebveal_diagnostics.json` |
-| [docs/annotation.md](docs/annotation.md) | the bundled EBV annotations and gene names |
-| [docs/read_support.md](docs/read_support.md) | reads per UMI and the `min_reads_per_umi` floor |
-| [docs/integration.md](docs/integration.md) | Seurat and scanpy |
-| [docs/benchmarks.md](docs/benchmarks.md) | what the tests establish, and measured runtime and memory |
-| [docs/provenance/](docs/provenance/README.md) | build notes for the NC_007605 reference files |
-| [examples/](examples/README.md) | synthetic examples and the smoke tests |
-| [examples/slurm/](examples/slurm/README.md) | cohort job templates |
-| [CHANGELOG.md](CHANGELOG.md) | what changed in each version |
+| [docs/getting_started.md](https://github.com/ycourtney/rebveal/blob/main/docs/getting_started.md) | the full walkthrough, with a troubleshooting table |
+| [docs/interpreting_results.md](https://github.com/ycourtney/rebveal/blob/main/docs/interpreting_results.md) | what a call means and its limits |
+| [docs/install.md](https://github.com/ycourtney/rebveal/blob/main/docs/install.md) | every install route, platforms, external tools |
+| [docs/pipeline.md](https://github.com/ycourtney/rebveal/blob/main/docs/pipeline.md) | each stage as a standalone command, and every `study.yaml` key |
+| [docs/build_index.md](https://github.com/ycourtney/rebveal/blob/main/docs/build_index.md) | reference frames, building your own index, checking an index |
+| [docs/diagnostics.md](https://github.com/ycourtney/rebveal/blob/main/docs/diagnostics.md) | reading `rebveal_diagnostics.json` |
+| [docs/annotation.md](https://github.com/ycourtney/rebveal/blob/main/docs/annotation.md) | the bundled EBV annotations and gene names |
+| [docs/read_support.md](https://github.com/ycourtney/rebveal/blob/main/docs/read_support.md) | reads per UMI and the `min_reads_per_umi` floor |
+| [docs/integration.md](https://github.com/ycourtney/rebveal/blob/main/docs/integration.md) | Seurat and scanpy |
+| [docs/benchmarks.md](https://github.com/ycourtney/rebveal/blob/main/docs/benchmarks.md) | what the tests establish, and measured runtime and memory |
+| [docs/provenance/](https://github.com/ycourtney/rebveal/blob/main/docs/provenance/README.md) | build notes for the NC_007605 reference files |
+| [examples/](https://github.com/ycourtney/rebveal/blob/main/examples/README.md) | synthetic examples and the smoke tests |
+| [examples/slurm/](https://github.com/ycourtney/rebveal/blob/main/examples/slurm/README.md) | cohort job templates |
+| [CHANGELOG.md](https://github.com/ycourtney/rebveal/blob/main/CHANGELOG.md) | what changed in each version |
 
 Questions and bug reports: open an issue with the command, the full error text, and
-`rebveal --version`. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports:
-[SECURITY.md](SECURITY.md).
+`rebveal --version`. Contributing: [CONTRIBUTING.md](https://github.com/ycourtney/rebveal/blob/main/CONTRIBUTING.md). Security reports:
+[SECURITY.md](https://github.com/ycourtney/rebveal/blob/main/SECURITY.md).
