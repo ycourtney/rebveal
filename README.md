@@ -1,5 +1,8 @@
 # rebveal
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25584187.svg)](https://doi.org/10.5281/zenodo.25584187)
+[![PyPI](https://img.shields.io/pypi/v/rebveal.svg)](https://pypi.org/project/rebveal/)
+
 **r**obust **EBV** **e**nrichment **a**nd **l**atency calling in single-cell RNA-seq
 
 rebveal finds EBV-infected B cells in 10x Genomics scRNA-seq data. Every droplet picks up
@@ -162,8 +165,8 @@ prints it, and `rebveal verify <results dir>` reports the version that produced 
 set).
 
 > Courtney, Y. C. (2026). rebveal: robust EBV enrichment and latency calling in
-> single-cell RNA-seq (version 1.17.4) [Computer software].
-> https://github.com/ycourtney/rebveal
+> single-cell RNA-seq (version 1.17.4) [Computer software]. Zenodo.
+> https://doi.org/10.5281/zenodo.25584187
 
 ```bibtex
 @software{courtney_rebveal_2026,
@@ -171,13 +174,15 @@ set).
   title   = {rebveal: robust EBV enrichment and latency calling in single-cell RNA-seq},
   version = {1.17.4},
   year    = {2026},
-  url     = {https://github.com/ycourtney/rebveal}
+  url     = {https://github.com/ycourtney/rebveal},
+  doi     = {10.5281/zenodo.25584187}
 }
 ```
 
 GitHub's "Cite this repository" button gives the same citation, built from
-[`CITATION.cff`](https://github.com/ycourtney/rebveal/blob/main/CITATION.cff). The software has no DOI yet. One will be listed here once
-the first archived release exists.
+[`CITATION.cff`](https://github.com/ycourtney/rebveal/blob/main/CITATION.cff). The DOI
+[10.5281/zenodo.25584187](https://doi.org/10.5281/zenodo.25584187) covers every release; each release also has
+its own DOI on that Zenodo page, for when you need to pin the exact version.
 
 If you aligned to the index that `rebveal fetch-index` downloads, cite it as well, in
 your reference list (a DOI mentioned only in the methods text is usually not counted):

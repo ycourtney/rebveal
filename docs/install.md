@@ -87,7 +87,8 @@ rebveal --version
 Enough to run the pipeline. You won't have the `Makefile`, the examples, or the SLURM templates.
 
 ```bash
-pip install "git+https://github.com/ycourtney/rebveal.git"
+pip install rebveal                                        # latest release, from PyPI
+pip install "git+https://github.com/ycourtney/rebveal.git"  # or the current main branch
 ```
 
 ## Route 4: exact reproduction with uv
