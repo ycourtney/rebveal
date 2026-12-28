@@ -20,6 +20,7 @@ import pytest
 
 import rebveal
 from rebveal._primary_output import write_primary_output
+from tests._read_support_fixture import mark_fragment_counted
 
 _CALL_PY = Path(rebveal.__file__).parent / "_call_internal.py"
 N_POS, N_SHARED, N_LMP2A_ONLY, N_EBNA1 = 6, 8, 5, 3
@@ -57,6 +58,7 @@ def _fixture(out: Path, latency: str = "[EBNA1, LMP1, LMP2A, LMP2B]") -> Path:
         inner[bc] = {"EBNA1": _umis(1, f"M{i}")}
     with open(out / "rebveal_cell_genes.pkl", "wb") as f:
         pickle.dump({"S1": {t: inner for t in (0.1, 0.2, 0.3, 0.4)}}, f)
+    mark_fragment_counted(out / "rebveal_cell_genes.pkl")
     with open(out / "rebveal_ncount.csv", "w", newline="") as f:
         csv.writer(f).writerows(
             [("sample", "barcode", "nCount_RNA"),

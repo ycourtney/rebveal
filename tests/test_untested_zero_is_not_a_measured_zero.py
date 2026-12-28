@@ -40,6 +40,7 @@ from rebveal._primary_output import (caveats_from_threshold_reports,
                                      nonb_tested_from_threshold_reports,
                                      untested_zero_upper_bound,
                                      write_primary_output)
+from tests._read_support_fixture import mark_fragment_counted
 
 _CALL_PY = Path(rebveal.__file__).parent / "_call_internal.py"
 
@@ -279,6 +280,7 @@ def _fixture(out_dir, nonb_with_signal):
         inner[bc] = {"EBNA1": _umis(2, f"n{i}")} if i < nonb_with_signal else {}
     with open(out_dir / "rebveal_cell_genes.pkl", "wb") as f:
         pickle.dump({"S1": {t: inner for t in (0.1, 0.2, 0.3, 0.4)}}, f)
+    mark_fragment_counted(out_dir / "rebveal_cell_genes.pkl")
     with open(out_dir / "rebveal_ncount.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["sample", "barcode", "nCount_RNA"])

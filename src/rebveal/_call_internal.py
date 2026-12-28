@@ -52,6 +52,14 @@ from rebveal._pickle_compat import (
     detect_format_version,
     load_pickle as _load_pickle_compat,
 )
+from rebveal._read_support import (
+    ATTEST_KEY as _ATTEST_KEY,
+    ATTEST_VALUES as _ATTEST_VALUES,
+    SOURCE_ATTESTED as _SOURCE_ATTESTED,
+    attestation_line as _attestation_line,
+    check_read_support as _check_read_support,
+    validate_attestation as _validate_attestation,
+)
 # Single source of truth for the config-mode `latency_genes` fallback below --
 # `_run.py`'s `_DEF_LATENCY` is what `rebveal run` itself defaults to, so a
 # bare `rebveal call --config` (no explicit `latency_genes` in the YAML) must
@@ -60,6 +68,20 @@ from rebveal._pickle_compat import (
 # dropping the Task-3.1 EBNA1-alone logic for any config-mode run that didn't
 # set `latency_genes` explicitly).
 from rebveal._run import _DEF_LATENCY as _DEFAULT_CONFIG_LATENCY_GENES
+from rebveal._splice_certain import (
+    DEFAULT_MIN_LATENCY_JUNCTION_READS as _DEFAULT_MIN_LAT_JUNC_READS,
+    passes_read_gate as _splice_passes_read_gate,
+)
+from rebveal._eber_candidates import (
+    EBER_GENES as _EBER_CANDIDATE_GENES,
+    candidate_why as _eber_candidate_why,
+    collect_eber_molecules as _collect_eber_molecules,
+    is_eber_candidate as _is_eber_candidate,
+    rejected_why as _eber_rejected_why,
+    setting_enabled as _eber_candidates_setting,
+    tier_off_reason as _eber_tier_off_reason,
+)
+from rebveal._eber_ambient import ambient_context as _eber_ambient_context
 from rebveal._precision_filter import (
     PrecisionFilterConfig,
     apply_precision_filter,
@@ -133,6 +155,10 @@ FDR_CUTOFF_T3 = 0.01
 N_SIM = 100_000
 PRED_BIN_WIDTH = 0.25   # legacy linear bin width (superseded, see PRED_BIN_RATIO)
 MIN_LATENCY_UMI = 2
+#: Minimum canonical reads on ONE latency-diagnostic junction before the
+#: splice-certain tier may promote a cell. See rebveal._splice_certain for the
+#: measurement behind it; 1 restores the pre-1.18.0 behaviour.
+MIN_LATENCY_JUNCTION_READS = _DEFAULT_MIN_LAT_JUNC_READS
 MIN_FOLD_ENRICHMENT = 1.0
 MIN_PHI = 1.0
 MAX_PHI = 10.0
@@ -164,6 +190,19 @@ DISTINCT_LATENCY_UMI: dict = {}
 #: Set once the latency map has been built, so a barcode missing from it is
 #: known to hold zero latency molecules and not an unknown number.
 DISTINCT_LATENCY_READY: list = []
+
+
+#: One `ReadSupportCheck` per count pickle: the unit of its read support and
+#: whether the build recorded it or the user attested it. Provenance only.
+READ_SUPPORT_CHECKS: list = []
+
+#: `(sample, threshold, barcode) -> EberMolecules`: each barcode's EBER
+#: molecules at the read floor, screened. Feeds the `eber_candidate` tier of
+#: the answer file and nothing else; no test reads it.
+EBER_MOLECULES: dict = {}
+#: `sample -> bool`: whether that sample's counts carry per-UMI read support,
+#: without which the UMI screen cannot run and the tier is off.
+EBER_SCREENABLE: dict = {}
 
 
 def reported_latency_molecules(sample, threshold, barcode, gene_umi_pair_sum):
@@ -261,8 +300,10 @@ GPD_MIN_EXCEED = 50
 GPD_EMPIRICAL_MIN_HITS = 10  # >= this many exceedances -> plain empirical p
 
 # EBER policy
-# STATISTICAL DECISION: EBER1/EBER2 are EXCLUDED from per-cell evidence by
-# default. In 10x/TWIST libraries prepared for this project the EBER reads
+# STATISTICAL DECISION: when this caller is run by itself with no policy,
+# EBER1/EBER2 are EXCLUDED from per-cell evidence. (`rebveal run` chooses by
+# library prep, include for a standard library, and writes its choice into
+# the config this reads.) In 10x/TWIST libraries prepared for this project the EBER reads
 # arrive as a bulk amplicon -- every read carries EBER1's own first 16bp in the
 # position where the cell barcode belongs -- so an "EBER-positive barcode" is an
 # artifact of the amplicon, not a measurement of that cell. EBERs were also the
@@ -270,7 +311,8 @@ GPD_EMPIRICAL_MIN_HITS = 10  # >= this many exceedances -> plain empirical p
 # EBNA1/LMP1), and an EBER-only cell was labelled Latency_I. Under every policy,
 # Latency_I now requires non-EBER latency evidence (EBNA1 is the Qp-driven
 # Latency I diagnostic); EBER-only cells are labelled EBER_only.
-#   exclude    - drop EBER1/EBER2 from the tested latency panel entirely (default)
+#   exclude    - drop EBER1/EBER2 from the tested latency panel entirely
+#                (the default of this caller; see above)
 #   downweight - keep them, but at weight 1 rather than 10
 #   include    - legacy weights (still no EBER-only Latency_I)
 EBER_GENES = frozenset({'EBER1', 'EBER2'})
@@ -1706,8 +1748,10 @@ parser.add_argument('--threshold', type=float, default=None,
                     help='Force a specific alignment threshold (overrides auto-selection)')
 parser.add_argument('--eber-policy', default=None, choices=list(EBER_POLICIES),
                     help=f'How to treat EBER1/EBER2 as per-cell evidence '
-                         f'(default: {DEFAULT_EBER_POLICY}; overrides config '
-                         f'pipeline.eber_policy)')
+                         f'(default here: {DEFAULT_EBER_POLICY}. `rebveal run` '
+                         f'picks the default from library_prep, include for '
+                         f'a standard library, and writes it into the config '
+                         f'this reads. Overrides the config.)')
 parser.add_argument('--no-precision-filter', action='store_true',
                     help='Disable the STEP 5c composition precision filter '
                          '(latency vs late/structural-lytic). On the spike-in '
@@ -1716,6 +1760,22 @@ parser.add_argument('--no-precision-filter', action='store_true',
                          'turn it off if your question is lytic reactivation '
                          'rather than the latent reservoir. Overrides config '
                          'pipeline.precision_filter.')
+parser.add_argument('--no-eber-candidates', action='store_true',
+                    help='Switch off the eber_candidate tier of '
+                         'ebv_positive_cells.csv: B cells holding EBER below '
+                         'the 2-molecule calling floor are then written as '
+                         'evidence_only. The tier never changes which cells '
+                         'are called. Overrides config '
+                         'pipeline.eber_candidates.')
+parser.add_argument('--read-support-attested', default=None,
+                    choices=list(_ATTEST_VALUES),
+                    help='State that a count file built before 1.18.0 (or '
+                         'one with no sidecar) holds 1 alignment record per '
+                         'read pair: a 28 bp R1, or no R1 cDNA recovery. Its '
+                         'counts then equal read-pair counts and a read floor '
+                         'can be applied without a rebuild. The outputs '
+                         'record that the unit was attested, not measured. '
+                         'Overrides config pipeline.read_support_attested.')
 parser.add_argument('--precision-min-latency-umi', type=int, default=None,
                     help='Optional absolute latency-UMI floor for the STEP 5c '
                          'filter (default 0 = off). A value of 5 drops the '
@@ -1744,7 +1804,7 @@ def main(argv=None):
     # below, so they need to be rebound at module scope rather than shadowed
     # as locals (otherwise helper functions reading the module-level value
     # hit UnboundLocalError).
-    global FDR_CUTOFF_T3, FDR_CUTOFF_T4
+    global FDR_CUTOFF_T3, FDR_CUTOFF_T4, MIN_LATENCY_JUNCTION_READS
     args = parser.parse_args(argv)
 
     if args.cohort is None and args.config is None:
@@ -1808,6 +1868,13 @@ def main(argv=None):
             _yaml.get('metadata_reference_dirs') or {})
         CFG['metadata_allow_unmatched'] = bool(
             _pipe.get('metadata_allow_unmatched', False))
+        if (_pipe.get('eber_policy') is not None
+                and _yaml.get('eber_policy') is not None
+                and _pipe['eber_policy'] != _yaml['eber_policy']):
+            sys.exit(
+                f"ERROR: eber_policy is set twice and the values differ: "
+                f"eber_policy: {_yaml['eber_policy']!r} at the top level and "
+                f"pipeline.eber_policy: {_pipe['eber_policy']!r}. Keep one.")
         CFG['eber_policy'] = _pipe.get('eber_policy', _yaml.get('eber_policy'))
         # How `_run` verified that policy, if at all. 'unverifiable' means
         # the per-library EBER detector could not run (enriched / Solo.out
@@ -1829,6 +1896,28 @@ def main(argv=None):
                 f"{CFG['min_reads_per_umi']}")
         CFG['precision_filter'] = _pipe.get('precision_filter',
                                             _yaml.get('precision_filter'))
+        CFG[_ATTEST_KEY] = _pipe.get(_ATTEST_KEY, _yaml.get(_ATTEST_KEY))
+        _mljr = _pipe.get('min_latency_junction_reads',
+                          _yaml.get('min_latency_junction_reads'))
+        if _mljr is not None:
+            if not isinstance(_mljr, int) or isinstance(_mljr, bool) or _mljr < 1:
+                sys.exit(
+                    f"ERROR: pipeline.min_latency_junction_reads must be a "
+                    f"whole number >= 1, got {_mljr!r}.")
+            MIN_LATENCY_JUNCTION_READS = _mljr
+        CFG['min_latency_junction_reads'] = MIN_LATENCY_JUNCTION_READS
+        CFG['eber_candidates'] = _pipe.get('eber_candidates')
+        if not isinstance(CFG['eber_candidates'], (bool, type(None))):
+            sys.exit(
+                f"ERROR: pipeline.eber_candidates must be true or false, got "
+                f"{CFG['eber_candidates']!r}.")
+        # Set by `rebveal run`: whether the policy was written by the user or
+        # defaulted from the library prep, the prep, and the libraries whose
+        # EBER reads look like a bulk amplicon under an include policy.
+        CFG['eber_policy_source'] = _yaml.get('eber_policy_source')
+        CFG['library_prep'] = _yaml.get('library_prep')
+        CFG['eber_policy_check_libraries'] = list(
+            _yaml.get('eber_policy_check_libraries') or [])
         CFG['precision_min_latency_umi'] = _pipe.get(
             'precision_min_latency_umi', _yaml.get('precision_min_latency_umi'))
         CFG['precision_lytic_programme_umi'] = _pipe.get(
@@ -1872,12 +1961,39 @@ def main(argv=None):
     # it has to keep matching `_run._DEF_LATENCY` (tests/test_run.py).
     EBER_POLICY = resolve_eber_policy(args.eber_policy or CFG.get('eber_policy'))
     EBER_POLICY_CHECK = CFG.get('eber_policy_check')
+    # Where the policy came from: a flag, the config, or a default. `rebveal
+    # run` records its own answer; a bare `rebveal call` works it out here.
+    if args.eber_policy:
+        EBER_POLICY_SOURCE = 'cli'
+    elif CFG.get('eber_policy_source') in ('default', 'config'):
+        EBER_POLICY_SOURCE = CFG['eber_policy_source']
+    else:
+        EBER_POLICY_SOURCE = 'config' if CFG.get('eber_policy') else 'default'
     LATENCY_GENES_REQUESTED = list(CFG['latency_genes'])
     LATENCY_GENES = apply_eber_policy_to_genes(LATENCY_GENES_REQUESTED, EBER_POLICY)
     EBER_DROPPED = [g for g in LATENCY_GENES_REQUESTED if g not in LATENCY_GENES]
     PROGRAM_PROFILES = apply_eber_policy_to_profiles(LATENCY_PROGRAM_GENES, EBER_POLICY)
     print(f"  EBER policy: {EBER_POLICY}"
           + (f" (dropped from latency panel: {EBER_DROPPED})" if EBER_DROPPED else ""))
+
+    # --- eber_candidate tier (answer file only; see rebveal._eber_candidates) ---
+    # On by default. It relabels untested B cells in ebv_positive_cells.csv
+    # and never touches the tested set, so it is resolved here only so that
+    # every EBER switch sits in one place.
+    EBER_CANDIDATES_ENABLED = (
+        _eber_candidates_setting(CFG.get('eber_candidates'))
+        and not args.no_eber_candidates)
+    EBER_ON_PANEL = [g for g in _EBER_CANDIDATE_GENES if g in LATENCY_GENES]
+
+    # --- Read-support attestation (see rebveal._read_support) ---
+    # A user's statement that an older count file holds 1 record per read
+    # pair. CLI beats config. It lifts a stop, changes no count, and is
+    # written into the answer file and summary.json.
+    try:
+        READ_SUPPORT_ATTESTED = _validate_attestation(
+            args.read_support_attested or CFG.get(_ATTEST_KEY))
+    except ValueError as _exc:
+        sys.exit(f"ERROR: {_exc}")
 
     # --- Precision filter (STEP 5c) ---
     # CLI beats config beats the default (ON). Resolved here, next to the EBER
@@ -2040,6 +2156,9 @@ def main(argv=None):
 
     print(f"\nLoading pickle(s)... {elapsed()}")
     pkl = {}
+    # Unit and substrate of each pickle's read support, for summary.json and
+    # the answer file's header. Reporting only.
+    _pickle_read_support = []
     for pkl_cfg in CFG['pickles']:
         pkl_path = pkl_cfg['path']
         key_map = pkl_cfg['key_map']
@@ -2051,10 +2170,20 @@ def main(argv=None):
             _raw_once = _load_raw(pkl_path)
         except Exception:                                        # noqa: BLE001
             _raw_once = None     # each reader below reports its own error
+        from rebveal._run_provenance import (
+            pickle_read_support as _pickle_read_support_of)
+        _pickle_read_support.append(
+            _pickle_read_support_of(pkl_path, _raw_once))
         try:
             fmt = detect_format_version(pkl_path, raw=_raw_once)
             print(f"    format version: v{fmt}")
-        except (ValueError, FileNotFoundError):
+        except ValueError as _exc:
+            # A v1 pickle (a count per gene, no UMIs) cannot be read by
+            # anything below; say so in one line.
+            if 'legacy v1' in str(_exc):
+                sys.exit(f"ERROR: {_exc}")
+            fmt = None
+        except FileNotFoundError:
             fmt = None
         _min_reads = int(CFG.get('min_reads_per_umi', 1) or 1)
         # A matrix-built pickle stores exactly 1 read per molecule, so a floor
@@ -2068,6 +2197,27 @@ def main(argv=None):
                 "be dropped and the sample would read as empty. Set "
                 "min_reads_per_umi: 1, or count from the BAM "
                 "(count_substrate: bam) to apply a read-support floor.")
+        # A pickle built before 1.18.0 counted the 2 alignments of one read
+        # pair as 2 reads. Its numbers must not meet a read-support floor
+        # unless the user attests they equal read-pair counts. A pickle with
+        # no sidecar is treated the same: removing provenance opens nothing.
+        _floor_reasons = []
+        if _min_reads > 1:
+            _floor_reasons.append(f"min_reads_per_umi is {_min_reads}")
+        if EBER_CANDIDATES_ENABLED and EBER_POLICY == 'include':
+            _floor_reasons.append(
+                "the eber_candidate tier is on (it needs 2 read pairs)")
+        if _raw_once is not None:
+            _rs_check = _check_read_support(
+                pkl_path, _raw_once,
+                _carries_read_support(pkl_path, raw=_raw_once),
+                floor_reasons=_floor_reasons, attested=READ_SUPPORT_ATTESTED)
+            if _rs_check.error:
+                sys.exit(f"ERROR: {_rs_check.error}")
+            for _note in _rs_check.notes:
+                print(f"    {'WARNING' if _rs_check.source == _SOURCE_ATTESTED else 'NOTE'}"
+                      f": {_note}")
+            READ_SUPPORT_CHECKS.append(_rs_check)
         raw_pkl = _load_pickle_compat(pkl_path, min_reads=_min_reads,
                                      raw=_raw_once)
         # Molecules counted ACROSS genes, for REPORTING only. Summing the
@@ -2099,9 +2249,28 @@ def main(argv=None):
         except Exception as _exc:                                # noqa: BLE001
             print(f"    WARNING: distinct-UMI map unavailable ({_exc}); "
                   f"molecule counts will be gene-UMI pairs")
+        # The eber_candidate tier needs each EBER molecule's UMI and read
+        # count, which only the raw pickle holds. A failure here switches the
+        # tier off for these samples; it cannot touch a call.
+        try:
+            # Read support is a property of each sample, not of the file: a
+            # pickle can hold a BAM-counted sample beside a matrix-built one.
+            for _rk in (_raw_once or {}):
+                _one = {_rk: _raw_once[_rk]}
+                _ok = fmt == 2 and _carries_read_support(pkl_path, raw=_one)
+                EBER_SCREENABLE[key_map.get(_rk, _rk) if key_map else _rk] = _ok
+                if _ok and EBER_CANDIDATES_ENABLED and EBER_POLICY == 'include':
+                    EBER_MOLECULES.update(_collect_eber_molecules(
+                        _one, _min_reads, GENE_NAME_MAP, key_map,
+                        genes=EBER_ON_PANEL))
+        except Exception as _exc:                                # noqa: BLE001
+            print(f"    WARNING: could not screen EBER molecules ({_exc}); "
+                  f"the eber_candidate tier is off for this pickle")
+            for _rk in (_raw_once or {}):
+                EBER_SCREENABLE[key_map.get(_rk, _rk) if key_map else _rk] = False
         _raw_once = None
         if _min_reads > 1:
-            print(f"    molecule floor: >={_min_reads} reads per UMI")
+            print(f"    molecule floor: >={_min_reads} read pairs per UMI")
         for raw_key, data in raw_pkl.items():
             internal_key = key_map.get(raw_key, raw_key) if key_map else raw_key
             if internal_key not in ALL_SAMPLES:
@@ -2482,6 +2651,8 @@ def main(argv=None):
                     'genes': row.get('genes_canonical', ''),
                     'total_ebv_reads': int(row.get('total_ebv_reads', 0)),
                     'junction_coords': jc_raw,
+                    'junction_read_counts': row.get('junction_read_counts', ''),
+                    'canonical_spliced': n_can,
                     'junction_latency': classify_junction_latency(jc_raw),
                 }
         # Dual-format alias: some scanner CSVs (e.g. LCL, Younis pre-Apr-22) write
@@ -2565,6 +2736,30 @@ def main(argv=None):
     for key in nonbcell_set:
         if key not in nonbcell_vec and key[0] in set(ALL_SAMPLES):
             nonbcell_vec[key] = np.zeros(N_ALL_GENES)
+
+    # Empty droplets carrying NO viral molecule. `empty_vec` above is built by
+    # walking the PICKLE, which only holds barcodes with a viral read, so every
+    # empty in it carries EBV by construction. Fitting an ambient rate on that
+    # population has a numerator and no denominator: on 62 ANCA libraries it
+    # saw 56 empties where the depth tables hold 5,049,105 non-cell droplets,
+    # of which 54 carry a molecule. Measured that way the ambient rate is
+    # 1.1e-5 per droplet pooled, and about 1.1e-4 once matched to cell depth.
+    #
+    # These carry no vector (a zero adds nothing to a composition) and would
+    # cost gigabytes if materialised, so they are kept as depths per sample
+    # and fed to the ambient GLM as y = 0 at their own log depth. Without them
+    # the GLM's empty arm is fit on an all-positive population, which
+    # OVERSTATES ambient and makes real cells harder to call: the exact
+    # failure the empty-droplet arm exists to prevent.
+    _samples_set = set(ALL_SAMPLES)
+    empty_zero_depth = {s: [] for s in ALL_SAMPLES}  # {sample: [host depth]}
+    for key, _d in ncount.items():
+        if key[0] in _samples_set and key not in cell_set and key not in empty_vec:
+            empty_zero_depth[key[0]].append(_d)
+    n_empty_zero = sum(len(v) for v in empty_zero_depth.values())
+    if n_empty_zero:
+        print(f"  Empty droplets with no viral molecule: {n_empty_zero:,} "
+              f"(the ambient denominator; they enter the GLM at y=0)")
 
     n_nz_b = sum(1 for v in bcell_vec.values() if v.sum() > 0)
     n_nz_nb = sum(1 for v in nonbcell_vec.values() if v.sum() > 0)
@@ -2658,6 +2853,22 @@ def main(argv=None):
     sample_glm_lat = {}
     sample_glm_all = {}
 
+    # Every depth below is read with ncount.get(k, 0). A barcode the depth
+    # table never mentions therefore enters the GLM at depth 0, log(0+1) = 0,
+    # which drags the intercept down and flattens the slope. check_depth_join
+    # only stops a TOTAL mismatch (no overlap, or barcodes spelled a different
+    # way); a partial miss would otherwise bias the ambient null in silence.
+    # Count it here, print it, and record it in summary.json.
+    _glm_keys = set(bcell_vec) | set(nonbcell_vec) | set(empty_vec)
+    depth_missing_n = sum(1 for k in _glm_keys if k not in ncount)
+    depth_missing_frac = depth_missing_n / len(_glm_keys) if _glm_keys else 0.0
+    if depth_missing_n:
+        print(f"  WARNING: {depth_missing_n:,} of {len(_glm_keys):,} barcodes "
+              f"({depth_missing_frac:.1%}) have no row in the depth table and "
+              f"enter the ambient GLM at depth 0. The ambient null is biased "
+              f"low for them. Check that {CFG['ncount_csv']} covers every "
+              f"barcode in the metadata table.")
+
     keys_all = sorted(bcell_vec.keys())
     all_d = np.array([ncount.get(k, 0) for k in keys_all])
     all_y_lat = np.array([bcell_vec[k][TEST_IDX].sum() for k in keys_all])
@@ -2684,6 +2895,12 @@ def main(argv=None):
     keys_empty = sorted(empty_vec.keys())
     empty_y_lat = np.array([empty_vec[k][TEST_IDX].sum() for k in keys_empty])
     empty_ld = np.log(np.array([ncount.get(k, 0) for k in keys_empty]) + 1)
+    # The denominator: empties carrying no molecule, at y = 0.
+    _zero_d = np.array([d for v in empty_zero_depth.values() for d in v],
+                       dtype=float)
+    if _zero_d.size:
+        empty_y_lat = np.concatenate([empty_y_lat, np.zeros(_zero_d.size)])
+        empty_ld = np.concatenate([empty_ld, np.log(_zero_d + 1)])
 
     global_glm_lat, glm_lat_source, glm_lat_n = fit_ambient_glm(
         nonb_y_lat, nonb_ld, all_y_lat, all_ld,
@@ -2734,9 +2951,13 @@ def main(argv=None):
         # This sample's OWN empties. Ambient is per-run -- a different sample's
         # soup is a different soup -- so the per-sample null must not borrow.
         s_empty = [k for k in keys_empty if k[0] == s]
-        if len(s_empty) >= MIN_EMPTY_FOR_GLM:
+        s_zero_d = np.array(empty_zero_depth.get(s, ()), dtype=float)
+        if len(s_empty) + s_zero_d.size >= MIN_EMPTY_FOR_GLM:
             s_e_y = np.array([empty_vec[k][TEST_IDX].sum() for k in s_empty])
             s_e_ld = np.log(np.array([ncount.get(k, 0) for k in s_empty]) + 1)
+            if s_zero_d.size:
+                s_e_y = np.concatenate([s_e_y, np.zeros(s_zero_d.size)])
+                s_e_ld = np.concatenate([s_e_ld, np.log(s_zero_d + 1)])
         else:
             s_e_y, s_e_ld = None, None
 
@@ -2973,6 +3194,10 @@ def main(argv=None):
                 "splice_pval": splice_fdrs[i],
                 "above_ambient": above,
                 "junction_latency": sd.get("junction_latency", {}),
+                # Both carried for the splice-certain read gate, which needs
+                # the support of the ONE junction it would promote on.
+                "junction_coords": sd.get("junction_coords", ""),
+                "junction_read_counts": sd.get("junction_read_counts", ""),
             }
 
         print(f"  Poisson-tested: {n_tested:,} (MAPQ255: {n_mapq_tested:,}, other: {n_nomapq_tested:,})")
@@ -3137,6 +3362,8 @@ def main(argv=None):
                 'splice_pval': 0.0,
                 'above_ambient': True,
                 'junction_latency': ri['junction_latency'],
+                'junction_coords': ri.get('junction_coords', ''),
+                'junction_read_counts': ri.get('junction_read_counts', ''),
             }
 
         splice_called = tier1_calls | tier2_calls
@@ -3727,11 +3954,38 @@ def main(argv=None):
     # certainty is a structural claim about the read itself (anchored,
     # canonical, pattern-matched), not a statistical claim about its rarity
     # relative to ambient noise, so it stands independent of that test.
+    #
+    # 1.18.0 adds a READ-SUPPORT GATE on top of all of that, because the
+    # structural argument above has a hole: it proves the MOLECULE is genuine
+    # EBV latency mRNA, not that the molecule was transcribed in this
+    # droplet's cell. Ambient is genuine mRNA in the wrong droplet, so a cell
+    # promoted on a SINGLE spliced read is promoted on evidence ambient can
+    # supply. Measured on two cohorts, every doubtful splice-certain call was
+    # the single-read one: see rebveal._splice_certain and
+    # docs/validation_results.md. `min_latency_junction_reads: 1` restores the
+    # pre-1.18.0 behaviour.
     splice_certain_calls = set()
+    splice_read_gate_blocked = {}
     for key, si in splice_info.items():
         jl = si.get('junction_latency', {})
-        if isinstance(jl, dict) and jl.get('n_latency_junctions', 0) >= 1:
+        if not (isinstance(jl, dict) and jl.get('n_latency_junctions', 0) >= 1):
+            continue
+        ok, why = _splice_passes_read_gate(
+            si, _splice_classifier, MIN_LATENCY_JUNCTION_READS)
+        if ok:
             splice_certain_calls.add(key)
+        else:
+            splice_read_gate_blocked[key] = why
+    if splice_read_gate_blocked:
+        print(f"\n  Splice read gate (min_latency_junction_reads: "
+              f"{MIN_LATENCY_JUNCTION_READS}) held back "
+              f"{len(splice_read_gate_blocked):,} structurally splice-certain "
+              f"cell(s):")
+        for key, why in sorted(splice_read_gate_blocked.items(),
+                               key=lambda kv: str(kv[0]))[:10]:
+            name = "_".join(str(p) for p in key) if isinstance(key, tuple) \
+                else str(key)
+            print(f"    {name}: {why}")
 
     all_called = t3_called | splice_certain_calls
     n_splice_certain_only = len(splice_certain_calls - t3_called)
@@ -4254,6 +4508,66 @@ def main(argv=None):
     print(f"  Positive cells: {csv_path}")
 
     # ------------------------------------------------------------------
+    # THE eber_candidate TIER (rebveal._eber_candidates).
+    #
+    # Reads the finished call set and relabels answer-file rows; it runs after
+    # every test and every FDR, and nothing below feeds back into them. A
+    # failure leaves the tier empty and says so in the header.
+    # ------------------------------------------------------------------
+    eber_candidates = {}        # (sample, barcode) -> EberMolecules
+    eber_screen_rejected = {}   # same, for cells whose EBER was all rejected
+    eber_tier = {'status': 'error', 'min_latency_umi': MIN_LATENCY_UMI,
+                 'eber_policy': EBER_POLICY, 'unscreened_samples': [],
+                 'ambient': None}
+    try:
+        _tier_off = {
+            s: _eber_tier_off_reason(
+                eber_policy=EBER_POLICY, enabled=EBER_CANDIDATES_ENABLED,
+                has_read_support=bool(EBER_SCREENABLE.get(s)),
+                eber_on_panel=bool(EBER_ON_PANEL))
+            for s in ALL_SAMPLES if s in sample_threshold}
+        _tier_on = sorted(s for s, why in _tier_off.items() if why is None)
+        _reasons = sorted({why for why in _tier_off.values() if why})
+        eber_tier['status'] = ('on' if _tier_on else
+                               _reasons[0] if _reasons else 'no_samples')
+        eber_tier['unscreened_samples'] = sorted(
+            s for s, why in _tier_off.items()
+            if why == 'no_read_support') if _tier_on else []
+        _tested = set(keys_nonzero_lat)
+        _settled = set(all_called) | {
+            tuple(_k) for _k, _why in getattr(precision_report, 'removed', [])}
+        for _k, _y in bcell_vec.items():
+            _found = EBER_MOLECULES.get((_k[0], sample_threshold.get(_k[0]), _k[1]))
+            if _found is None or _y.sum() <= 0:
+                continue
+            _clauses = dict(
+                is_b_cell=_k in bcell_vec, already_called=_k in _settled,
+                eber_policy=EBER_POLICY,
+                has_read_support=bool(EBER_SCREENABLE.get(_k[0])),
+                was_tested=_k in _tested,
+                n_latency=int(_y[TEST_IDX].sum()),
+                min_latency_umi=MIN_LATENCY_UMI,
+                enabled=EBER_CANDIDATES_ENABLED and bool(EBER_ON_PANEL))
+            if _is_eber_candidate(n_eber_pass=_found.n_pass, **_clauses):
+                eber_candidates[_k] = _found
+            elif (_found.n_pass == 0 and _found.rejected
+                  and _is_eber_candidate(n_eber_pass=1, **_clauses)):
+                eber_screen_rejected[_k] = _found
+        # Ambient context (rebveal._eber_ambient). `empty_vec` holds only the
+        # empty droplets that carry an EBV molecule, so it cannot be the
+        # denominator; the depth table can, under a strict per-sample rule
+        # that keeps out cells the metadata simply left unannotated.
+        eber_tier['ambient'] = _eber_ambient_context(
+            _tier_on, ncount, cell_set, excluded_set, bcell_vec,
+            EBER_MOLECULES, sample_threshold)
+        print(f"  eber_candidate tier: {eber_tier['status']}, "
+              f"{len(eber_candidates):,} candidate(s)")
+    except Exception as _exc:                                    # noqa: BLE001
+        eber_candidates, eber_screen_rejected = {}, {}
+        eber_tier['status'] = 'error'
+        print(f"  WARNING: the eber_candidate tier could not run: {_exc}")
+
+    # ------------------------------------------------------------------
     # THE ANSWER FILE.
     #
     # The tiered outputs above are for someone who knows the tiering scheme.
@@ -4368,10 +4682,32 @@ def main(argv=None):
             if _n <= 0:
                 continue
             _s, _bc = _k
+            if _k in eber_candidates:
+                # An untested B cell holding EBER below the floor. Not a call:
+                # no fdr, no tier, and not a row of positive_cells.csv.
+                _n_all = reported_molecules(
+                    _s, sample_threshold.get(_s), _bc, _n)
+                _n_lat = reported_latency_molecules(
+                    _s, sample_threshold.get(_s), _bc, _y[TEST_IDX].sum())
+                _primary_rows.append({
+                    "cell_id": f"{_s}_{_bc}", "sample": _s, "barcode": _bc,
+                    "call": "eber_candidate", "latency_program": "",
+                    "why": _eber_candidate_why(
+                        eber_candidates[_k], MIN_LATENCY_UMI,
+                        n_off_panel=max(0, int(_n_all) - int(_n_lat))),
+                    "n_ebv_umi": _n_all,
+                    "n_latency_umi": _n_lat,
+                    "n_latency_loci": _answer_loci(_k),
+                    "fdr": "", "tier": "",
+                })
+                continue
+            _why = "carries EBV molecules but did not reach a call"
+            if _k in eber_screen_rejected:
+                _why += "; " + _eber_rejected_why(eber_screen_rejected[_k])
             _primary_rows.append({
                 "cell_id": f"{_s}_{_bc}", "sample": _s, "barcode": _bc,
                 "call": "evidence_only", "latency_program": "",
-                "why": "carries EBV molecules but did not reach a call",
+                "why": _why,
                 "n_ebv_umi": reported_molecules(
                     _s, sample_threshold.get(_s), _bc, _n),
                 "n_latency_umi": "", "n_latency_loci": _answer_loci(_k),
@@ -4391,9 +4727,14 @@ def main(argv=None):
         # caller keeps working unchanged.
         _caveats = caveats_from_threshold_reports(
             threshold_reports, fdr_target=CALIBRATION_FDR_TARGET)
-        _caveats += eber_caveats(EBER_POLICY, EBER_POLICY_CHECK)
+        _caveats += eber_caveats(
+            EBER_POLICY, EBER_POLICY_CHECK,
+            libraries=CFG.get('eber_policy_check_libraries'))
         _caveats += dispersion_caveats(dispersion_source, pooled_disp.phi)
         _caveats += list(JOIN_CAVEATS)
+        _caveats += [_attestation_line(_c.pickle, _c.attested)
+                     for _c in READ_SUPPORT_CHECKS
+                     if _c.source == _SOURCE_ATTESTED]
         # A sample with no EBV read at all is undetermined, and this file is
         # where that has to be said: the build's warning and `run`'s log line
         # do not travel with the answer.
@@ -4407,10 +4748,27 @@ def main(argv=None):
         # the same operating point. Passing their result stops the header
         # quoting an imported cohort constant as though it were this run's.
         _decoy = decoy_from_threshold_reports(threshold_reports)
+        # The read floor and whether the ambient null was measured. Both are
+        # stated at the top of the answer file and again in summary.json.
+        from rebveal._run_provenance import (ambient_null_record,
+                                             read_floor_record)
+        read_floor = read_floor_record(
+            int(CFG.get('min_reads_per_umi', 1) or 1), MIN_LATENCY_UMI,
+            _pickle_read_support)
+        ambient_null = ambient_null_record(
+            list(ALL_SAMPLES), threshold_reports,
+            {s: e.as_dict() for s, e in sample_disp.items()},
+            glm_lat_source_by_sample,
+            {s: sum(1 for k in nonbcell_vec if k[0] == s) for s in ALL_SAMPLES},
+            {s: sum(1 for k in empty_vec if k[0] == s)
+            + len(empty_zero_depth.get(s, ())) for s in ALL_SAMPLES})
         write_primary_output(
             os.path.join(OUTDIR, "ebv_positive_cells.csv"),
             _primary_rows, n_bcells=len(bcell_vec) or None, caveats=_caveats,
-            decoy=_decoy)
+            decoy=_decoy, eber_tier=eber_tier,
+            read_floor=read_floor, ambient_null=ambient_null,
+            eber_policy={'policy': EBER_POLICY, 'source': EBER_POLICY_SOURCE,
+                         'library_prep': CFG.get('library_prep')})
         print(f"  >>> ANSWER: {os.path.join(OUTDIR, 'ebv_positive_cells.csv')}")
     except Exception as _exc:                                    # noqa: BLE001
         # Never let the answer file's failure discard a completed run's
@@ -4530,6 +4888,9 @@ def main(argv=None):
         return {
             'source': 'sidecar', 'build': sd.get('build'), 'gtf': sd.get('gtf'),
             'gtf_md5': sd.get('gtf_md5'), 'contigs': sd.get('contigs'),
+            # The unit the pickle's read support was counted in. A sidecar
+            # without the key was written before 1.18.0: alignments.
+            'read_support_unit': sd.get('read_support_unit') or 'alignment',
             'lowcomplexity_bed': sd.get('lowcomplexity_bed'),
             'panel_latency_missing': sd.get('panel_latency_missing'),
             'panel_lytic_missing': sd.get('panel_lytic_missing'),
@@ -4553,6 +4914,21 @@ def main(argv=None):
     if CFG.get('pickles') and len(CFG['pickles']) > 1:
         for _i, _pc in enumerate(CFG['pickles'][1:], start=2):
             _prov_inputs[f'pickle_{_i}'] = _pc['path']
+    # Built here as well as beside the answer file: that block sits in a
+    # try/except, and a failure there must not cost summary.json these fields.
+    from rebveal._run_provenance import (
+        ambient_null_record as _ambient_null_record,
+        read_floor_record as _read_floor_record)
+    _read_floor = _read_floor_record(
+        int(CFG.get('min_reads_per_umi', 1) or 1), MIN_LATENCY_UMI,
+        _pickle_read_support)
+    _ambient_null = _ambient_null_record(
+        list(ALL_SAMPLES), threshold_reports,
+        {s: e.as_dict() for s, e in sample_disp.items()},
+        glm_lat_source_by_sample,
+        {s: sum(1 for k in nonbcell_vec if k[0] == s) for s in ALL_SAMPLES},
+        {s: sum(1 for k in empty_vec if k[0] == s)
+            + len(empty_zero_depth.get(s, ())) for s in ALL_SAMPLES})
     provenance = build_provenance(
         resolved_config={
             'cohort': COHORT,
@@ -4567,6 +4943,11 @@ def main(argv=None):
             'latency_genes_used': LATENCY_GENES,
             'lytic_genes': LYTIC_GENES,
             'min_latency_umi': MIN_LATENCY_UMI,
+            'min_reads_per_umi': _read_floor['min_reads_per_umi'],
+            'read_support_unit': _read_floor['read_support_unit'],
+            'count_substrate': _read_floor['count_substrate'],
+            'eber_candidates': EBER_CANDIDATES_ENABLED,
+            _ATTEST_KEY: READ_SUPPORT_ATTESTED,
             'n_sim': N_SIM,
             'pred_bin_ratio': PRED_BIN_RATIO,
             'pred_lat_floor': PRED_LAT_FLOOR,
@@ -4593,6 +4974,7 @@ def main(argv=None):
             'dispersion': pooled_disp.as_dict(),
             'dispersion_source': dispersion_source,
             'dispersion_by_sample': {s: e.as_dict() for s, e in sample_disp.items()},
+            'read_floor': _read_floor,
         },
     )
 
@@ -4612,6 +4994,9 @@ def main(argv=None):
         'cohort': COHORT,
         'seed': SEED,
         'eber_policy': EBER_POLICY,
+        # 'default', 'config' or 'cli': whether anyone chose that policy.
+        'eber_policy_source': EBER_POLICY_SOURCE,
+        'eber_policy_check': EBER_POLICY_CHECK,
         'eber_genes_dropped': EBER_DROPPED,
         'glm_latency_source': glm_lat_source,
         'dispersion_source': dispersion_source,
@@ -4627,6 +5012,14 @@ def main(argv=None):
         'per_sample_excluded_cells': {
             s: sum(1 for k in excluded_set if k[0] == s) for s in ALL_SAMPLES},
         'n_calls': len(all_called),
+        # B cells written as call=eber_candidate in ebv_positive_cells.csv.
+        # Not calls: never tested, in no FDR family, not part of n_calls.
+        'n_eber_candidates': len(eber_candidates),
+        'eber_candidate_tier': eber_tier,
+        # The unit of each count file's read support, and whether the build
+        # recorded it or the user attested it (`source: attested`). An
+        # attested unit was never measured.
+        'read_support_unit': [_c.to_dict() for _c in READ_SUPPORT_CHECKS],
         'call_rate': len(all_called) / max(len(bcell_vec), 1),
         'n_t3_calls': len(t3_called),
         # STEP 5c. `applied: false` is not a failure -- it is how the filter
@@ -4669,6 +5062,16 @@ def main(argv=None):
                     .get('_selection', {}).get('calibrated', False))
             for s in sample_threshold
         },
+        # `threshold_calibrated: true` says a threshold was SELECTED. It does
+        # not say a known-negative cell was tested or that the dispersion was
+        # estimated. `ambient_null_measured` does: true only when at least 1
+        # non-B cell was tested at the chosen threshold and the dispersion
+        # came from data. `ambient_null` holds the counts each rested on.
+        'ambient_null_measured': {
+            s: bool(r['measured']) for s, r in _ambient_null.items()},
+        'ambient_null': _ambient_null,
+        # The floor a molecule had to clear, its unit, and the substrate.
+        'read_floor': _read_floor,
         'calibration_fdr_target': CALIBRATION_FDR_TARGET,
         # How many of the non-B cells in the calibration denominator carried
         # enough viral signal to be TESTED. `threshold_calibrated: true` with a
@@ -4687,6 +5090,10 @@ def main(argv=None):
         # plasmablast expansion in SLE). If `depth_imbalance_flag` is True,
         # run an orthogonal housekeeping diagnostic before computing a
         # depth-adjusted rate model.
+        # Barcodes the depth table never mentions. They enter the ambient GLM
+        # at depth 0, so anything above 0 here biases the null low.
+        'depth_missing_barcodes': int(depth_missing_n),
+        'depth_missing_fraction': float(depth_missing_frac),
         'per_sample_median_b_ncount': {
             s: float(np.median([
                 ncount[k] for k in bcell_vec if k[0] == s and k in ncount

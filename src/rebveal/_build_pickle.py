@@ -50,7 +50,7 @@ import csv
 import logging
 import pickle
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
@@ -69,8 +69,12 @@ from rebveal._lowcomplexity_mask import (
 if TYPE_CHECKING:
     from rebveal._enriched import PrimerPanel
 
+from rebveal._read_support import SIDECAR_UNIT_KEY, UNIT_FRAGMENT, FragmentTally
 from rebveal._strand_ambiguity import (ANTISENSE, INDETERMINATE, INDETERMINATE_BAND,
                                        SENSE, classify_strand)
+from rebveal._templated_umi import SIDECAR_KEY as TEMPLATED_UMI_KEY
+from rebveal._templated_umi import (TemplatedUmiScan, collapse_templated,
+                                    count_molecules, warn_if_templated)
 
 logger = logging.getLogger(__name__)
 
@@ -1097,8 +1101,10 @@ def count_bam(
         Tuple of:
             - ``{threshold: {barcode: {gene_name: {umi: read_count}}}}``.
               Each innermost dict records every UMI that contributed reads
-              to this (barcode, gene, threshold) cell and how many filter-
-              passing reads backed it -- enabling downstream ambient-singleton
+              to this (barcode, gene, threshold) cell and how many distinct
+              sequenced fragments backed it. Two filter-passing alignments
+              with one query name (the R2 read and the R1 cDNA of one read
+              pair) count once. This enables downstream ambient-singleton
               rejection.
             - Stats dict with counts of reads at each filter stage. When
               ``panel`` is supplied, also includes ``n_in_amplicon`` (quality-
@@ -1122,10 +1128,10 @@ def count_bam(
         else _derive_ebv_contigs(intervals)
     )
     contig_set = frozenset(contigs)
-    # {threshold: {barcode: {gene: Counter(umi -> read_count)}}}
-    per_threshold: Dict[float, Dict[str, Dict[str, Counter]]] = {
-        t: defaultdict(lambda: defaultdict(Counter)) for t in MATCH_FRAC_THRESHOLDS
-    }
+    # Read support is counted in sequenced fragments: the R2 read and the R1
+    # cDNA of one read pair share a query name and count once per molecule.
+    tally = FragmentTally(MATCH_FRAC_THRESHOLDS)
+    umi_scan = TemplatedUmiScan()
 
     # Imported here: `_capture_mode` imports this module at load time.
     from rebveal._capture_mode import strip_bc_suffix
@@ -1500,10 +1506,50 @@ def count_bam(
             # match_frac is at or above the threshold. The v10 caller indexes
             # directly by a chosen threshold and expects that bin to contain
             # all reads that pass that threshold.
-            for level in levels:
-                bucket = per_threshold[level]
-                for gene in genes:
-                    bucket[bc][gene][ub] += 1
+            for gene in genes:
+                tally.add(bc, gene, ub, read.query_name, len(levels))
+            # Scanned here, collapsed after the walk (see below).
+            if contig_seqs is not None:
+                umi_scan.add(bc, ub, contig_seqs.get(read.reference_name),
+                             read.reference_start, read.reference_end,
+                             cigartuples, read.is_reverse, read_length)
+
+    # {threshold: {barcode: {gene: {umi: n_fragments}}}}
+    out = tally.counts()
+
+    # UMIs copied from the reference upstream of the R1 cDNA. A templated UMI
+    # is set by the read's position, so one transcript primed at several sites
+    # is recorded as several molecules. The viral sequence is real (each of
+    # these reads carries a full cDNA alignment), the molecule COUNT is not, so
+    # a cell's templated UMIs of one gene collapse to a single molecule.
+    # None when no reference sequence was loaded.
+    if contig_seqs is not None:
+        stats[TEMPLATED_UMI_KEY] = umi_scan.summary(
+            count_molecules(out.get(min(MATCH_FRAC_THRESHOLDS), {})))
+        flagged = umi_scan.templated_molecules()
+        _thr_min = min(MATCH_FRAC_THRESHOLDS)
+        _before = count_molecules(out.get(_thr_min, {}))
+        groups: List[Dict[str, object]] = []
+        for _thr in list(out):
+            out[_thr], groups = collapse_templated(out[_thr], flagged)
+        # A UMI assigned to 2 genes has an entry under each, so the groups
+        # over-count molecules. Take the molecule figure from the molecule
+        # counter, which counts a cell's UMI once however many genes hold it.
+        _removed = _before - count_molecules(out.get(_thr_min, {}))
+        stats[TEMPLATED_UMI_KEY]["collapsed_groups"] = groups
+        stats[TEMPLATED_UMI_KEY]["n_molecules_collapsed"] = _removed
+        if _removed:
+            logger.warning(
+                "%s: collapsed %d templated molecule(s) away across %d "
+                "(cell, gene) group(s), one molecule left per group. Their "
+                "UMI is reference sequence at the read's position, so a "
+                "molecule count cannot be read from them; the survivor keeps "
+                "the group's largest read support. Calls are recomputed on "
+                "the collapsed counts.",
+                bam_path.name, _removed, len(groups))
+        warn_if_templated(bam_path.name, stats[TEMPLATED_UMI_KEY])
+    else:
+        stats[TEMPLATED_UMI_KEY] = None
 
     # A read on a contig whose sequence was not supplied cannot have its splice
     # motif read, and is skipped with no error. That silently cost 2.8M reads on
@@ -1526,7 +1572,7 @@ def count_bam(
     try:
         from rebveal._eber_policy import detect_eber_amplicon
         eber_prof: Dict[str, Dict[str, int]] = {}
-        for _bc, _genes in per_threshold[max(MATCH_FRAC_THRESHOLDS)].items():
+        for _bc, _genes in out[max(MATCH_FRAC_THRESHOLDS)].items():
             _u: Dict[str, int] = {}
             for _g, _umis in _genes.items():
                 if _g in ("EBER1", "EBER2"):
@@ -1536,28 +1582,29 @@ def count_bam(
         verdict = detect_eber_amplicon(eber_prof)
         stats["eber_verdict"] = verdict.reason
         stats["eber_policy_suggested"] = verdict.policy
+        # True, False, or None when the library has too few EBER barcodes to
+        # judge. `eber_policy_suggested` is "exclude" for None as well, so it
+        # cannot tell an amplicon from an unknown; this can.
+        stats["eber_is_amplicon"] = verdict.is_amplicon
         if verdict.is_amplicon is False:
             logger.warning(
-                "%s: EBER looks GENUINE here (%s). The default policy EXCLUDES "
-                "EBER, which would drop real per-cell signal in this library. "
-                "Consider eber_policy: include.",
+                "%s: EBER looks GENUINE here (%s). Under eber_policy: exclude "
+                "(the default for enriched preps and for `rebveal call` run "
+                "by itself) real per-cell signal in this library is dropped. "
+                "`rebveal run` with library_prep: none defaults to include.",
                 bam_path.name, verdict.reason)
         elif verdict.is_amplicon is True:
-            logger.info("%s: EBER is an amplicon (%s); excluding is correct.",
-                        bam_path.name, verdict.reason)
+            logger.warning(
+                "%s: EBER looks like a bulk AMPLICON here (%s). Under "
+                "eber_policy: include (the default for library_prep: none) "
+                "it would count as per-cell evidence; exclude is the safe "
+                "policy for this library.",
+                bam_path.name, verdict.reason)
     except ImportError:
         pass
 
     stats["primary_by_contig"] = dict(primary_by_contig)
     stats["dropped_ebv_by_contig"] = dict(dropped_ebv_by_contig)
-
-    # Convert Counter -> plain dict for pickling.
-    out: Dict[float, Dict[str, Dict[str, Dict[str, int]]]] = {}
-    for t, bc_map in per_threshold.items():
-        out_bc: Dict[str, Dict[str, Dict[str, int]]] = {}
-        for bc, gene_map in bc_map.items():
-            out_bc[bc] = {g: dict(umi_counter) for g, umi_counter in gene_map.items()}
-        out[t] = out_bc
 
     return out, stats
 
@@ -1860,6 +1907,10 @@ def build_cohort_pickle(
             # library silently reports zero under the default `exclude`.
             "eber_verdict": stats.get("eber_verdict"),
             "eber_policy_suggested": stats.get("eber_policy_suggested"),
+            "eber_is_amplicon": stats.get("eber_is_amplicon"),
+            # Molecules whose UMI is reference sequence, not a random tag.
+            # A diagnostic: nothing downstream reads it yet.
+            TEMPLATED_UMI_KEY: stats.get(TEMPLATED_UMI_KEY),
         }
         if not allow_empty:
             _assert_reads_survived(sample_id, bam_path, stats, gtf_contigs, panel)
@@ -1961,7 +2012,8 @@ def sidecar_path(pickle_path: Path) -> Path:
 def _write_reference_sidecar(out_path, intervals, gtf_contigs, per_library) -> None:
     import hashlib
     import json as _json
-    ref: Dict[str, object] = {"contigs": sorted(gtf_contigs), "libraries": per_library}
+    ref: Dict[str, object] = {"contigs": sorted(gtf_contigs), "libraries": per_library,
+                              SIDECAR_UNIT_KEY: UNIT_FRAGMENT}
     try:
         from rebveal._reference_set import resolve_reference_set
         rs = resolve_reference_set(gtf_contigs)

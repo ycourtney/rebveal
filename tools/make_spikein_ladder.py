@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import logging
 import pickle
 import random
@@ -160,6 +161,11 @@ def main() -> None:
                         default=[0.0, 0.001, 0.01, 0.1])
     parser.add_argument("--n-cells", type=int, default=20000)
     parser.add_argument("--min-pos-molecules", type=int, default=5)
+    parser.add_argument("--nonb-frac", type=float, default=0.0,
+                        help="share of NEGATIVES to label non-B, giving the "
+                             "ambient null a population not under test; 0 "
+                             "leaves every barcode a B cell and forces the "
+                             "trimmed-B fallback (defect C1)")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="  %(message)s")
@@ -204,12 +210,67 @@ def main() -> None:
     # Only the synthetic CELLS are annotated. The carried-through ambient
     # barcodes are deliberately absent, so the caller sees them as empty
     # droplets and can fit its null on them.
+    #
+    # `--nonb-frac` labels that share of the NEGATIVES as non-B cells. Without
+    # it every barcode is a B cell, there is no non-B negative population, and
+    # the ambient null falls back to a trimmed fit on the cells UNDER TEST.
+    # That is defect C1, and it makes recall fall as the spike rises: the first
+    # ladder measured 31.7% then 28.7% at 5-9 molecules going from 1% to 10%
+    # spike. A real cohort usually has non-B cells, so the fallback is the
+    # worst case rather than the normal one, and a recall curve measured
+    # without them understates the caller.
+    #
+    # Only negatives are relabelled. A positive marked non-B would put an
+    # infected profile into the population that DEFINES the null, which is the
+    # bias this is here to avoid.
+    nonb: Dict[str, Set[str]] = {}
+    if args.nonb_frac > 0:
+        rng_nb = random.Random(args.seed + 1)
+        for sample, d in truth.items():
+            negs = sorted(bc for bc, is_pos in d.items() if not is_pos)
+            k = int(round(len(negs) * args.nonb_frac))
+            nonb[sample] = set(rng_nb.sample(negs, k)) if k else set()
+            logger.info("%s: %d of %d negatives labelled non-B", sample, k,
+                        len(negs))
+
     with (args.out_dir / "rebveal_metadata.csv").open("w", newline="") as handle:
         w = csv.writer(handle)
         w.writerow(["cell", "sample", "barcode", "is_b_cell", "celltype"])
         for sample, d in truth.items():
+            flagged = nonb.get(sample, ())
             for bc in d:
-                w.writerow([f"{sample}_{bc}", sample, bc, "True", "B_cell"])
+                is_b = bc not in flagged
+                w.writerow([f"{sample}_{bc}", sample, bc,
+                            "True" if is_b else "False",
+                            "B_cell" if is_b else "T_cell"])
+
+    # Carry the donor pickle's reference sidecar across, rewritten for the
+    # ladder's samples. The counts in the ladder ARE the donor's counts, so its
+    # read_support_unit is the donor's; without the sidecar the caller refuses
+    # to read read support at all, and attesting the unit by hand would assert
+    # a provenance nobody checked when the real one is sitting right there.
+    donor_side = args.pickle.with_name(args.pickle.name + ".reference.json")
+    if donor_side.exists():
+        side = json.loads(donor_side.read_text())
+        donor_libs = side.get("libraries") or {}
+        shared = next(iter(donor_libs.values()), {})
+        side["libraries"] = {s: dict(shared) for s in truth}
+        side["spikein_ladder"] = {
+            "donor_pickle": str(args.pickle),
+            "donor_libraries": sorted(donor_libs),
+            "spikes": list(args.spikes),
+            "n_cells": args.n_cells,
+            "min_pos_molecules": args.min_pos_molecules,
+            "seed": args.seed,
+        }
+        out_side = out_pkl.with_name(out_pkl.name + ".reference.json")
+        out_side.write_text(json.dumps(side, indent=1))
+        logger.info("carried the donor sidecar across (read_support_unit=%s)",
+                    side.get("read_support_unit"))
+    else:
+        logger.warning(
+            "donor pickle has no .reference.json sidecar, so the ladder has "
+            "none either and the caller will refuse to read read support")
 
     with (args.out_dir / "truth.csv").open("w", newline="") as handle:
         w = csv.writer(handle)

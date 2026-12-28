@@ -137,3 +137,49 @@ def test_run_pipeline_rejects_a_bad_policy_from_a_raw_dict(tmp_path, monkeypatch
            "pipeline": {"fdr_t3": 0.01}, "eber_policy": "sometimes"}
     with pytest.raises(ValueError, match="eber_policy"):
         R.run_pipeline(cfg, force=False)
+
+
+# --- 1.18.0: the default follows the library prep ----------------------------
+
+def _write_cfg_for(tmp_path, prep: str, extra: str = "") -> str:
+    cfg = tmp_path / f"study_{prep.replace('.', '_')}.yaml"
+    cfg.write_text(
+        f'output_dir: "{tmp_path}/out"\n'
+        f'star_index: "{tmp_path}/idx"\n'
+        f'library_prep: {prep}\n'
+        + ('' if prep == 'none' else 'gex_absent_ack: true\n')
+        + f'whitelist: "{tmp_path}/wl.txt"\n'
+        "samples:\n"
+        f'  - {{name: S1, cellranger_dir: "{tmp_path}/S1"}}\n'
+        + extra
+    )
+    return str(cfg)
+
+
+def test_default_eber_policy_follows_the_prep():
+    from rebveal._run import LIBRARY_PREPS, default_eber_policy
+    assert default_eber_policy("none") == "include"
+    for prep in LIBRARY_PREPS:
+        if prep != "none":
+            assert default_eber_policy(prep) == "exclude", prep
+    assert default_eber_policy(None) == "exclude"
+
+
+def test_standard_library_includes_eber_by_default(tmp_path):
+    cfg = load_run_config(_write_cfg_for(tmp_path, "none"))
+    assert cfg["eber_policy"] == "include"
+    assert set(EBER_GENES) <= set(cfg["latency_genes"])
+
+
+def test_enriched_library_still_excludes_eber_by_default(tmp_path):
+    cfg = load_run_config(_write_cfg_for(tmp_path, "v1"))
+    assert cfg["eber_policy"] == "exclude"
+    assert not set(cfg["latency_genes"]) & set(EBER_GENES)
+
+
+def test_an_explicit_policy_beats_the_prep_default(tmp_path):
+    cfg = load_run_config(_write_cfg_for(tmp_path, "none", "eber_policy: exclude\n"))
+    assert cfg["eber_policy"] == "exclude"
+    assert not set(cfg["latency_genes"]) & set(EBER_GENES)
+    cfg = load_run_config(_write_cfg_for(tmp_path, "v1", "eber_policy: include\n"))
+    assert cfg["eber_policy"] == "include"

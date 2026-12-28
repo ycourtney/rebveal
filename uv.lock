@@ -1944,7 +1944,7 @@ wheels = [
 
 [[package]]
 name = "rebveal"
-version = "1.17.4"
+version = "1.18.0"
 source = { editable = "." }
 dependencies = [
     { name = "click", marker = "python_full_version >= '3.11'" },

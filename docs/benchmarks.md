@@ -7,10 +7,12 @@ says what the checks here establish, and gives the runtime and memory measuremen
 
 | Check | What it establishes | How to run |
 |---|---|---|
-| Test suite (about 1,800 tests) | counting rules, reference resolution, config handling, statistics on synthetic data | `python -m pytest tests -q` |
+| Test suite (over 2,100 tests) | counting rules, reference resolution, config handling, statistics on synthetic data | `python -m pytest tests -q` |
 | `rebveal selftest` | the install's reference files and gene panels are complete and consistent | `rebveal selftest` |
 | Smoke tier 0 | the build, annotate and call stages run end to end on synthetic inputs | `make smoke` |
 | Smoke tier 1 | `rebveal build-index` and `rebveal run` on a real STAR alignment of generated reads against a chr14 + EBV index, with exact assertions on the counts and calls | `make smoke-tier1 HOST_FA=chr14.fa.gz` |
+| Smoke tier 1 on the wheel | the same alignment check, run on the built wheel installed in a new environment. Catches a file the wheel leaves out | `make smoke-tier1-wheel HOST_FA=chr14.fa.gz` |
+| Golden read support | per-UMI read support and the call rows at read floors of 1 and 2, on a synthetic long-R1 BAM, against a checked-in expectation | `python -m pytest tests/test_golden_read_support.py -q` |
 
 These validate the software. None of them measures sensitivity or specificity on patient data.
 

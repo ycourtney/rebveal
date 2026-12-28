@@ -118,8 +118,13 @@ def _build_fixture(
         with open(splice_dir / "splice_scanner.csv", "w", newline="") as f:
             w = csv.writer(f)
             w.writerow(["cell_key", "canonical_spliced", "mapq255_canonical",
-                        "genes_canonical", "total_ebv_reads", "junction_coords"])
-            w.writerow(["S1_TARGET", 1, 0, "BYRF1_EBNA2", 9, scanner_junction_coords])
+                        "genes_canonical", "total_ebv_reads", "junction_coords",
+                        "junction_read_counts"])
+            # 2 reads clears the splice-certain read floor, so what these tests
+            # measure stays the EBNA2 corroboration logic.
+            w.writerow(["S1_TARGET", 2, 0, "BYRF1_EBNA2", 9,
+                        scanner_junction_coords,
+                        f"{scanner_junction_coords}:2"])
 
     cfg_path = out_dir / "config.yaml"
     cfg_path.write_text(

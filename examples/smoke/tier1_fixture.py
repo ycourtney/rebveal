@@ -107,6 +107,7 @@ FRAMES: Dict[str, Frame] = {
             Locus("LMP1", "NC_007605.1", "-", ((167_750, 168_450),)),
             Locus("LMP2A", "NC_007605.1", "+", ((540, 788),)),
             Locus("BART", "NC_007605.1", "+", ((159_440, 159_609),)),
+            Locus("EBER1", "NC_007605.1", "+", ((6_629, 6_795),)),
             _bart_junction("NC_007605.1", 158_751, 159_781),
         ),
         antisense_genes=("BALF3", "BALF4", "BALF5"),
@@ -124,6 +125,7 @@ FRAMES: Dict[str, Frame] = {
             Locus("LMP1", "V01555.2", "-", ((168_210, 168_910),)),
             Locus("LMP2A", "V01555.2", "+", ((540, 788),)),
             Locus("BART", "V01555.2", "+", ((159_898, 160_067),)),
+            Locus("EBER1", "V01555.2", "+", ((6_629, 6_795),)),
             _bart_junction("V01555.2", 159_209, 160_239),
             Locus("EBV_DEL_region", "EBV_DEL", "+", ((5_400, 6_500),)),
             # Every read here spans the terminal-repeat fusion at V01555_TRJUNC:5881, the
@@ -146,6 +148,14 @@ PLANTED: Dict[str, Dict[str, int]] = {
 CO_ASSIGNED_GENES: Dict[str, str] = {"LMP2B": "LMP2A"}
 #: The under-threshold cell: one molecule, one read.
 WEAK_CELL = "WEAK"
+#: B cells holding 1 EBER1 molecule on 2 reads, below the 2-molecule calling floor:
+#: ``{label: (UMI, the call it must get)}``. The first UMI is clean. The second holds 10
+#: bases of the 10x template-switch oligo, so the `eber_candidate` UMI screen rejects it.
+EBER_CELLS: Dict[str, Tuple[str, str]] = {
+    "EBERC": ("TTCGTCTTTGAC", "eber_candidate"),
+    "EBERTSO": ("ACTCTTATATGG", "evidence_only"),
+}
+EBER_CELL_READS = 2
 
 B_MARKERS = ("MS4A1", "CD19", "CD79A", "CD79B")
 T_MARKERS = ("CD3D", "CD3E", "CD3G", "TRAC")
@@ -197,7 +207,7 @@ def distinct_oligo(index: int, length: int) -> str:
 
 def cell_barcodes() -> Dict[str, str]:
     """``{cell label: 16 bp barcode}`` for every cell in the library, in a fixed order."""
-    labels = list(PLANTED) + [WEAK_CELL]
+    labels = list(PLANTED) + [WEAK_CELL] + list(EBER_CELLS)
     labels += [f"NEGB{i:03d}" for i in range(N_NEGATIVE_B)]
     labels += [f"BKG{i:03d}" for i in range(N_BACKGROUND)]
     return {label: distinct_oligo(i, CB_LEN) for i, label in enumerate(labels)}
@@ -260,13 +270,14 @@ def plan_reads(frame: Frame, seqs: Dict[str, str], chr14: str,
     cells: Dict[str, dict] = {}
     umi_index = 0
 
-    def add(label: str, cls: str, template: str, strand: str, tag: str, n_reads: int) -> None:
+    def add(label: str, cls: str, template: str, strand: str, tag: str, n_reads: int,
+            umi: Optional[str] = None) -> None:
         nonlocal umi_index
         if len(template) != READ_LEN or set(template) - set("ACGT"):
             raise ValueError(f"unusable {READ_LEN} bp window for {tag}: {template!r}")
         # 10x 5' R2 is antisense to the mRNA (`--soloStrand Reverse`).
         r2 = revcomp(template) if strand == "+" else template
-        r1 = barcodes[label] + distinct_oligo(umi_index, UMI_LEN)
+        r1 = barcodes[label] + (umi or distinct_oligo(umi_index, UMI_LEN))
         for rep in range(n_reads):
             reads.append((f"{cls}:{label}:{tag}:{umi_index}_{rep}", r1, r2))
         umi_index += 1
@@ -289,6 +300,12 @@ def plan_reads(frame: Frame, seqs: Dict[str, str], chr14: str,
     template, start = _template(ebna1, seqs[ebna1.contig], 0, 1)
     add(WEAK_CELL, "ebv", template, "+", f"EBNA1:{ebna1.contig}:{start}", 1)
 
+    eber1 = loci["EBER1"]
+    template, start = _template(eber1, seqs[eber1.contig], 0, 1)
+    for label, (umi, _call) in EBER_CELLS.items():
+        add(label, "ebv", template, "+", f"EBER1:{eber1.contig}:{start}",
+            EBER_CELL_READS, umi=umi)
+
     host_starts = igh_windows(chr14, len(barcodes) * HOST_MOLECULES_PER_CELL)
     for i, label in enumerate(barcodes):
         for j in range(HOST_MOLECULES_PER_CELL):
@@ -302,14 +319,18 @@ def plan_reads(frame: Frame, seqs: Dict[str, str], chr14: str,
         "planted_cells": cells,
         "weak_cell": {"label": WEAK_CELL, "barcode": barcodes[WEAK_CELL], "gene": "EBNA1"},
         "negative_barcodes": [bc for label, bc in barcodes.items()
-                              if label not in PLANTED and label != WEAK_CELL],
+                              if label not in PLANTED and label != WEAK_CELL
+                              and label not in EBER_CELLS],
+        "eber_cells": [{"label": label, "barcode": barcodes[label], "gene": "EBER1",
+                        "umi": umi, "reads": EBER_CELL_READS, "call": call}
+                       for label, (umi, call) in EBER_CELLS.items()],
         "antisense_genes": list(frame.antisense_genes),
         "co_assigned_genes": CO_ASSIGNED_GENES,
         "reads_per_molecule": READS_PER_MOLECULE,
         "n_ebv_reads": sum(1 for name, _, _ in reads if name.startswith("ebv:")),
         "n_host_reads": sum(1 for name, _, _ in reads if name.startswith("host:")),
         "n_cells": len(barcodes),
-        "n_b_cells": len(PLANTED) + 1 + N_NEGATIVE_B,
+        "n_b_cells": len(PLANTED) + 1 + len(EBER_CELLS) + N_NEGATIVE_B,
     }
     return reads, expected
 

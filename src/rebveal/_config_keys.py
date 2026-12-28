@@ -41,13 +41,14 @@ _RUN_TOP_LEVEL: FrozenSet[str] = frozenset({
 _CALL_ONLY_TOP_LEVEL: FrozenSet[str] = frozenset({
     "min_reads_per_umi", "precision_filter", "precision_min_latency_umi",
     "precision_lytic_programme_umi", "ebv_contigs", "eber_policy_check",
-    "cohort_samples", "metadata_reference_dirs",
+    "cohort_samples", "metadata_reference_dirs", "eber_policy_source",
+    "eber_policy_check_libraries", "read_support_attested",
 })
 
 #: Of those, the ones `rebveal run` does honour when written under `pipeline:`.
 _MOVE_UNDER_PIPELINE: FrozenSet[str] = frozenset({
     "min_reads_per_umi", "precision_filter", "precision_min_latency_umi",
-    "precision_lytic_programme_umi",
+    "precision_lytic_programme_umi", "read_support_attested",
 })
 
 TOP_LEVEL: FrozenSet[str] = _RUN_TOP_LEVEL | _CALL_ONLY_TOP_LEVEL
@@ -60,6 +61,7 @@ PIPELINE: FrozenSet[str] = frozenset({
     "eber_policy_check", "min_reads_per_umi", "precision_filter",
     "precision_min_latency_umi", "precision_lytic_programme_umi",
     "enriched", "panel", "ebv_contigs", "metadata_allow_unmatched",
+    "eber_candidates", "read_support_attested",
 })
 
 #: Keys read on each `samples:` entry.

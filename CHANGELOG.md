@@ -5,6 +5,214 @@ Notable changes to rebveal, newest first. The format follows
 `MAJOR.MINOR.PATCH`; while the tool is in beta, a minor release can change calls, so read
 the "Changed" sections before re-running a study on a new version.
 
+## [1.18.0] - 2026-12-28
+
+**This release changes calls on standard libraries.** Read "Changed" before re-running.
+
+### Added
+
+- **`junction_read_counts` in the splice-scanner CSV**, reads per canonical junction as
+  `516-5938:1|6611-9857:4`. The scanner collected its junctions in a set, which threw away
+  exactly the number the gate above needs. A CSV written before 1.18.0 has no such column:
+  the caller then falls back to the total canonical count, which settles the single-read
+  case and otherwise refuses to guess, naming the re-run in its message.
+
+### Changed
+
+- **The splice-certain tier now needs 2 reads on the latency junction.** That tier promotes
+  a cell to `high` on structure alone, with no ambient test, on the argument that its claim
+  is about the read rather than the read's rarity. The hole in that argument: the structure
+  proves the MOLECULE is genuine EBV latency mRNA, not that the molecule was transcribed in
+  that droplet's cell, and ambient is genuine mRNA in the wrong droplet. Measured on two
+  cohorts, every doubtful splice-certain call was the single-read one, while the defensible
+  ones carried 4 to 198 reads (`docs/validation_results.md`). On 62 ANCA libraries this
+  moves exactly 1 cell of 19 `high` down to `evidence_only`, where it is still reported.
+  Set `pipeline.min_latency_junction_reads: 1` to restore the old behaviour.
+- **`eber_policy` now defaults by library.** With `library_prep: none` (standard 10x gene
+  expression) the default is `include`: EBER1 and EBER2 count as latency evidence. Every
+  enriched prep (`v1`, `v2`, `v2.2`, `latency16`, `twist`) keeps `exclude`. An explicit
+  `eber_policy:` in the config always wins, so a config that already sets it is unaffected.
+  Before this release the default was `exclude` everywhere, and a standard library whose
+  EBER reads looked like real per-cell signal stopped with a message telling you to set
+  `include`. A standard-library config with no `eber_policy` line now calls more cells
+  than it did under 1.17.4. To reproduce 1.17.4 numbers, set `eber_policy: exclude` and
+  `eber_policy_ack: true`.
+- `rebveal call` run by itself, without `rebveal run`, has no library prep to read and still
+  defaults to `exclude`. Pass `--eber-policy include` there for a standard library.
+- `eber_policy` has one effective value. `pipeline.eber_policy` in a `rebveal run` config
+  used to be passed to the caller without `rebveal run` looking at it, so a run could
+  report one policy and apply the other. It's now read as the policy. Setting it and the
+  top-level key to different values is a config error, and `downweight` there is refused
+  like it is at the top level. `rebveal call` also refuses 2 different values.
+- A config with `library_prep: none`, no `eber_policy`, and a sample that declares
+  `library: eber`, `twist` or `ebvseq`, or `enriched: true`, now stops at load and asks
+  you to set `eber_policy`. The new default would count EBER in an enriched library, where
+  it can be a bulk amplicon.
+- A v1-format count pickle stops `rebveal call` with a 1-line message saying to rebuild
+  it. It used to end in a traceback.
+
+### Added
+
+- **A new `call` value, `eber_candidate`, in `ebv_positive_cells.csv`.** A B cell with
+  fewer than 2 latency molecules is never tested. Under `eber_policy: include`, on a
+  BAM-counted library, such a cell is now marked `eber_candidate` when it holds at least 1
+  EBER1/EBER2 molecule with 2 or more read pairs whose UMI passes a screen (no 8-base piece of
+  the 10x template-switch oligo, no run of 6 of the same base, only A/C/G/T). Before, it
+  was `evidence_only`. A candidate is unconfirmed: it was never tested, has no `fdr`, and
+  a single ambient EBER molecule in an uninfected B cell looks identical.
+- The tier changes no call. The `high` rows, every `fdr`, `positive_cells.csv`, the rate
+  and `n_calls` are the same with it on and off. Code that selects `call == "high"` is
+  unaffected; code that assumes 3 `call` values should expect 4.
+- A molecule whose UMI the same cell also holds on a non-EBER gene never makes a
+  candidate, and a candidate's `why` says how many EBV molecules it holds off the latency
+  panel.
+- The answer file's header gains an `EBER CANDIDATES (call == eber_candidate): N` line
+  directly under the rate, and an ambient-context line: how many empty droplets hold a
+  screened EBER molecule, and what that rate predicts among the B cells. An empty droplet
+  is a depth-table barcode that isn't a cell, with 10 or more UMIs and at most a tenth of
+  the depth of that sample's shallowest 1% of cells; a sample needs 100 of them to count.
+  Otherwise the line says `not measured`. `summary.json` gains `n_eber_candidates` and
+  `eber_candidate_tier`.
+- `pipeline.eber_candidates` (default true, must be `true` or `false`) and
+  `rebveal call --no-eber-candidates` switch the tier off.
+- `rebveal call --eber-policy {exclude,include}`.
+- The answer file says where the policy came from, for example
+  `# eber_policy: include (default for library_prep: none)`, and `summary.json` gains
+  `eber_policy_source` (`default`, `config` or `cli`) and `eber_policy_check`.
+- The EBER data check now runs in both directions. With `eber_policy: include` and a
+  library whose EBER reads look like a bulk amplicon, the run continues, logs a warning,
+  and puts a `# CAVEAT:` on the answer file naming the libraries. `eber_policy_ack: true`
+  silences it.
+- **`read_support_attested: single_record_per_pair`**, as `pipeline.read_support_attested`
+  or `rebveal call --read-support-attested single_record_per_pair`. For people who kept a
+  count file from before 1.18.0 and deleted the BAM: it states that every read pair gave
+  1 alignment record (a 28 bp R1, or no R1 cDNA recovery), so the old counts equal
+  read-pair counts and `rebveal call` can apply a read floor to them. It changes no count.
+  The log, a `# CAVEAT:` line in `ebv_positive_cells.csv`, and `read_support_unit` in
+  `summary.json` (`"source": "attested"`) all say the unit was attested by the user and
+  not measured. See `docs/read_support.md`.
+- `summary.json` gains `read_support_unit`: for each count file, the unit of its read
+  support and whether the build recorded it or the user attested it.
+- `rebveal merge` writes a `.reference.json` sidecar for the merged count file and carries
+  the read-support unit through when the arms agree. Arms that disagree, or an arm with
+  no sidecar, give `unknown` and a warning, and `rebveal call` then treats the merged
+  file like one with no sidecar. `merge_stats.json` gains `read_support_unit` and
+  `read_support_unit_by_arm`.
+- `rebveal fetch-index` prints how to cite the index when it finishes.
+- **A build-time count of templated UMIs.** A few R1 reads on a 5' library hold the cell
+  barcode followed directly by transcript sequence, with no UMI and no TSO. The 10 or 12
+  bases read as the UMI are then the reference sequence 13 bases upstream of the recovered
+  R1 cDNA, so the UMI is set by position. `rebveal build-pickle` now counts the molecules
+  whose UMI matches the reference there (1 mismatch allowed), writes the count and the
+  fraction to the pickle sidecar under `libraries.<id>.templated_umi`, and logs 1 warning
+  line per library when the count is above 0. It needs the reference FASTA, which the
+  packaged references supply by default. See `docs/read_support.md`.
+- **Templated UMIs of one gene now count as one molecule per cell.** Such a UMI is fixed
+  by the read's position, so one transcript primed at several sites was recorded as
+  several molecules. The reads carry a full cDNA alignment, so the viral sequence is real
+  and the molecule count is not; collapsing each `(cell, gene)` group states only what the
+  data supports. Groups of 1 are left alone, which is what protects the screen's chance
+  hits: a real UMI matches the reference about once per 1,000 tested alignments, and twice
+  in one cell and gene far more rarely. The survivor keeps the group's LARGEST read
+  support, never the sum, so a group can't clear a read floor no molecule in it clears.
+  The sidecar gains `n_molecules_collapsed` and `collapsed_groups`. Measured on 62 ANCA
+  libraries: 5 molecules of 308 removed, across 2 cells, and **not one call changed**
+  (65 called cells, 19 `high`, identical before and after).
+- **Empty droplets carrying no viral molecule now enter the ambient GLM.** `empty_vec` is
+  built by walking the pickle, which only holds barcodes with a viral read, so every empty
+  droplet the caller saw carried EBV by construction: a numerator with no denominator. On
+  62 ANCA libraries it saw 56 empties where the depth tables hold 5,049,105 non-cell
+  droplets, 54 of which carry a molecule. Supplying depths for non-cell barcodes (the
+  metadata stays the authority on what is a cell) now contributes those droplets to the
+  ambient null at `y = 0` and their own log depth, and `n_empty_droplets` reports droplets
+  ASSAYED rather than droplets that happened to carry EBV. Without them the empty arm of
+  the GLM was fit on an all-positive population, which overstates ambient and makes real
+  cells harder to call, the exact failure that arm exists to prevent. It never fired on
+  ANCA, where the largest library has 20 such barcodes against a `MIN_EMPTY_FOR_GLM` of
+  200, so no call was affected; this closes it before it can be.
+  Verified on 62 libraries re-called with the full droplet universe: not one call changed.
+- The package is on PyPI: `pip install rebveal`.
+
+### Fixed
+
+- **Results now record their read floor.** Two runs that differed only in
+  `min_reads_per_umi` wrote the same `summary.json` and the same header, so a call set
+  couldn't say which floor made it. `summary.json` now has a `read_floor` block with
+  `min_reads_per_umi`, `min_latency_umi`, `read_support_unit` and `count_substrate`, and
+  the same values sit in `provenance`. `ebv_positive_cells.csv` states it near the
+  top, for example `# read floor: every molecule seen in at least 2 read pairs`.
+  `rebveal verify` prints it. No call changes.
+- **A null that was assumed is now reported as assumed.** `threshold_calibrated: true` only
+  ever meant that a match threshold was selected. On a library with few or no non-B cells
+  it read `true` while 0 known negatives were tested and the dispersion fell back to
+  Poisson. The key keeps its meaning, and `summary.json` gains `ambient_null_measured` per
+  sample plus an `ambient_null` block with the counts it rested on and the reasons. When
+  it's `false`, the answer file carries an `AMBIENT NULL ASSUMED, NOT MEASURED` warning
+  directly under the EBV+ and EBER-candidate counts. The test, the thresholds and the calls are unchanged.
+- **The read-support note in the run diagnostics says read pairs.** It said "read(s)".
+
+- **One read pair counted as 2 reads on libraries with R1 cDNA recovery.** On a library
+  with a long R1 (for example 151 bp), `rebveal extract` recovers cDNA from R1 as well as
+  R2. Both pieces of one read pair can align with the same read name, cell barcode and
+  UMI. The BAM-counted build counted alignments, so that single sequenced fragment gave
+  its UMI a read support of 2. Read support is now the number of distinct read names per
+  cell barcode, UMI and gene, over primary alignments.
+- Affected: BAM-counted libraries (`library_prep: none`, `latency16`, or
+  `count_substrate: bam`) whose R1 is long enough for R1 cDNA recovery. The alignment
+  count is as old as the first release in this repository's history (1.7.0). It has
+  changed calls since 1.15.0, where `min_reads_per_umi` became settable. A floor of 2 on
+  such a library let through molecules seen in a single read pair, which are the ones the
+  floor is there to remove.
+- **Calls on those libraries can drop** under `min_reads_per_umi: 2` or higher, and so
+  can the `>=2` and `>=3` rows of `read_support` in `rebveal_diagnostics.json`.
+  Calls at the default `min_reads_per_umi: 1` are unchanged. Libraries with a 28 bp R1,
+  and matrix-counted libraries, are unchanged at every floor.
+- The `eber_candidate` tier, new in this release, uses the corrected count: 1 read pair
+  of EBER does not make a candidate.
+- The EBER amplicon check reads median reads per molecule, so its numbers on a long-R1
+  library are lower than before.
+- A count file's sidecar now records `"read_support_unit": "fragment"`. `rebveal run`
+  rebuilds a BAM-counted count file that lacks it. `rebveal call` run by itself stops on
+  a count file whose sidecar lacks it, or that has no sidecar, when a read floor above 1
+  or the `eber_candidate` tier is in use. The message says what changed, who is
+  unaffected, and the two ways forward. A count file with no molecules, a matrix-counted
+  one, and any call at `min_reads_per_umi: 1` without the tier are never stopped.
+- `rebveal run` on an old count file whose `star/ebv_only.bam` is gone now says so before
+  it starts. With FASTQs present it logs that it will align again. With none it stops
+  with the choices, where it used to fail inside `extract`.
+
+### Tests and CI
+
+- A golden-output test (`tests/test_golden_read_support.py`): a synthetic long-R1 BAM goes
+  through the count build and `rebveal call` at read floors of 1 and 2, and the per-UMI
+  read support and the call rows are held against a checked-in file. It fails if read
+  support goes back to counting alignments.
+- A test that a library with 1 record per read pair (a 28 bp R1) gets the same per-UMI
+  counts from the fragment count as from the alignment count used before 1.18.0
+  (`tests/test_read_support_short_r1.py`). Synthetic reads only. The same check on a real
+  28 bp R1 library is still owed.
+- `make smoke-tier1-wheel HOST_FA=chr14.fa.gz` runs the Tier 1 alignment check on the
+  built wheel, installed in a new environment, and a `wheel-tier1` CI job runs it on the
+  public export. Before this, no job ran the wheel, and no job aligned from the public
+  tree.
+
+### Documentation
+
+- The README and `docs/interpreting_results.md` no longer say every call is
+  FDR-controlled. Calls from the test are; a `splice`-tier call is made without it, and
+  the null is partly assumed when a sample has too few non-B cells.
+- Both now say the same thing about ambient: the amount is fit on non-B cells, the gene
+  mix comes from EBV-carrying barcodes that aren't cells, and `rebveal run` records no
+  depth for empty droplets.
+- A new "Know your library" section in `docs/interpreting_results.md`: B-cell-pure
+  libraries, a spiked-in capture primer declared as `library_prep: none` (not detected),
+  28 bp R1, 3' chemistry, and no empty droplets in the depth table.
+- `docs/read_support.md` no longer says a single-read UMI is more likely an error. It
+  says what read depth behind a UMI does and doesn't tell you, and gives a rule for the
+  floor: default 1, not 2 on a shallow library, report the floor used.
+- The EBER section no longer calls EBER on a standard library "real per-cell signal".
+- The 55% recall in the detection-floor model is labelled as an assumption.
+
 ## [1.17.4] - 2026-12-23
 
 The first release prepared for users outside the lab that wrote it. No change to the

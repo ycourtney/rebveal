@@ -28,7 +28,7 @@ columns:
 | Column | Content |
 |---|---|
 | `rebveal_call` | `TRUE` for a `high` call, `FALSE` otherwise |
-| `rebveal_call_level` | `high`, `filtered`, `evidence_only`, or `NA` for a cell rebveal didn't list |
+| `rebveal_call_level` | `high`, `filtered`, `eber_candidate`, `evidence_only`, or `NA` for a cell rebveal didn't list. `eber_candidate` is unconfirmed and `rebveal_call` is `FALSE` for it |
 | `rebveal_latency` | the latency label of a called cell, `NA` otherwise |
 | `rebveal_confidence`, `rebveal_fdr`, `rebveal_tier`, `rebveal_stability` | as in the file; `NA` when the file doesn't carry the column |
 

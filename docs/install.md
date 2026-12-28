@@ -87,7 +87,8 @@ rebveal --version
 Enough to run the pipeline. You won't have the `Makefile`, the examples, or the SLURM templates.
 
 ```bash
-pip install "git+https://github.com/ycourtney/rebveal.git"
+pip install rebveal                                        # latest release, from PyPI
+pip install "git+https://github.com/ycourtney/rebveal.git"  # or the current main branch
 ```
 
 ## Route 4: exact reproduction with uv
@@ -161,7 +162,7 @@ From a clone:
 ```bash
 make smoke                       # 2 to 5 minutes: the test suite, selftest, 4 synthetic end-to-end checks
 make smoke-quick                 # the same without the test suite, a few seconds
-python -m pytest tests -q        # the test suite alone, about 1,800 tests
+python -m pytest tests -q        # the test suite alone, over 2,100 tests
 ```
 
 `make smoke` needs pytest (`pip install -e ".[dev]"`). It runs without `STAR` or `samtools`;

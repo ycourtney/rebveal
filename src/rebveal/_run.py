@@ -133,32 +133,146 @@ _DEF_LYTIC = ["BZLF1","BRLF1","BHLF1"]
 #: panel is the only lever available on this side of the module boundary.
 EBER_GENES: Tuple[str, ...] = ("EBER1", "EBER2")
 
-#: DEPENDENCY NOTE (cross-team): flipping this to "include" restores EBER to
-#: the panel, but the weight-10 / `Latency_I`-on-EBER-alone logic lives in
-#: `_call_internal.py` (`LATENCY_PROFILES`, ~line 155, and the cascade at
-#: ~2139), which this module does not own. `eber_policy` is written into
-#: `call_config.yaml` so that logic can honour it once it is wired up.
-#: Kept as ``"exclude"`` DELIBERATELY, not because it is universally right.
-#: Flipping the default would silently change every number this project has
-#: already produced, and a comparison against a historical figure would then be
-#: meaningless without anyone noticing.
+#: The policy `rebveal run` falls back to when a config names no library prep
+#: it knows (a raw dict handed to `run_pipeline`), and the default for every
+#: enriched prep. Since 1.18.0 it is NOT the default for a standard library:
+#: `default_eber_policy` returns "include" for `library_prep: none`.
 #:
-#: It IS right for TWIST/EBVseq panels
-#: (EBER there is a bulk amplicon carrying EBER1's own first 16 bp in the
-#: barcode slot) and WRONG for plain 5' GEX, where EBER is the best per-cell
-#: marker: ~10^6-10^7 copies per infected cell, and in latency 0/I much of what
-#: a cell transcribes at all.
+#: "exclude" is right for TWIST/EBVseq panels (EBER there is a bulk amplicon
+#: carrying EBER1's own first 16 bp in the barcode slot) and wrong for plain
+#: 5' GEX, where EBER is the best per-cell marker: ~10^6-10^7 copies per
+#: infected cell, and in latency 0/I much of what a cell transcribes at all.
 #:
 #: Measured cost of the wrong value, on Younis 2025 (5' v2 GEX) realigned on
-#: correct substrate: 23.19 EBV+ B cells per 10K with EBER, 0.43 without. The
-#: exclusion moved it from inside the 1-30/10K biological expectation to an
-#: apparent detection failure.
+#: correct substrate: 23.19 EBV+ B cells per 10K with EBER, 0.43 without.
 #:
-#: So instead of changing the default, `rebveal._eber_policy.detect_eber_amplicon`
-#: runs at pickle-build time and WARNS when the configured policy contradicts
-#: what the data shows. Silent wrongness is the problem; a loud default is not.
+#: Either way `rebveal._eber_policy.detect_eber_amplicon` runs at pickle-build
+#: time, and `_assert_eber_policy_matches_data` checks the policy against its
+#: verdict in both directions: an exclude over genuine EBER stops the run, an
+#: include over an amplicon puts a caveat on the answer file.
+#:
+#: `rebveal call` run by itself has no library prep to read and still
+#: defaults to "exclude" (`_call_internal.DEFAULT_EBER_POLICY`).
 DEFAULT_EBER_POLICY = "exclude"
 _EBER_POLICIES = ("exclude", "include")
+
+
+def default_eber_policy(library_prep: Optional[str]) -> str:
+    """The `eber_policy` used when the config does not set one.
+
+    Since 1.18.0 the default follows the library. Plain 10x GEX
+    (`library_prep: none`) defaults to ``"include"``: EBER there is genuine
+    per-cell signal and the most abundant EBV RNA in a latently infected cell,
+    so leaving it out misses real cells. Every enriched prep keeps
+    ``"exclude"``, because EBER in those libraries can arrive as a bulk
+    amplicon that carries no cell barcode. An explicit `eber_policy:` always
+    wins.
+
+    Args:
+        library_prep: The config's `library_prep` value, or None when the
+            caller has no prep (a raw dict handed to `run_pipeline`).
+
+    Returns:
+        ``"include"`` for ``"none"``, otherwise ``"exclude"``.
+    """
+    return "include" if library_prep == "none" else DEFAULT_EBER_POLICY
+
+def resolve_configured_eber_policy(cfg: Dict) -> Tuple[str, str]:
+    """Settle the one effective `eber_policy` of a run config, in place.
+
+    The key is accepted at the top level and, for configs written for
+    `rebveal call`, under `pipeline:`. The caller reads the `pipeline:` copy
+    first, so a run that resolved one value while the caller used the other
+    reported one policy and applied another. After this call the top-level
+    key holds the policy and `pipeline:` holds none.
+
+    Args:
+        cfg: The run config. `eber_policy` and `eber_policy_source` are set
+            and `pipeline.eber_policy` is removed.
+
+    Returns:
+        `(policy, source)`; source is ``"config"`` when the user wrote the
+        policy and ``"default"`` when it came from `library_prep`.
+
+    Raises:
+        ValueError: The two locations disagree, or the value is not one of
+            `_EBER_POLICIES`.
+    """
+    pipe = cfg.get("pipeline") if isinstance(cfg.get("pipeline"), dict) else {}
+    if "eber_policy" in pipe:
+        nested = pipe["eber_policy"]
+        if "eber_policy" in cfg and cfg["eber_policy"] != nested:
+            raise ValueError(
+                f"eber_policy is set twice and the values differ: "
+                f"eber_policy: {cfg['eber_policy']!r} at the top level and "
+                f"pipeline.eber_policy: {nested!r}. Keep one. The top level "
+                "is where `rebveal run` reads it.")
+        cfg["eber_policy"] = nested
+        del pipe["eber_policy"]
+    if "eber_policy" in cfg:
+        source = (cfg.get("eber_policy_source")
+                  if cfg.get("eber_policy_source") in ("default", "config")
+                  else "config")
+    else:
+        cfg["eber_policy"] = default_eber_policy(cfg.get("library_prep"))
+        source = "default"
+        logger.info("eber_policy not set; using %r, the default for "
+                    "library_prep: %s", cfg["eber_policy"], cfg.get("library_prep"))
+    if cfg["eber_policy"] not in _EBER_POLICIES:
+        raise ValueError(
+            f"eber_policy must be one of {list(_EBER_POLICIES)}, got "
+            f"{cfg['eber_policy']!r}")
+    cfg["eber_policy_source"] = source
+    return cfg["eber_policy"], source
+
+
+def _check_eber_candidates_setting(cfg: Dict) -> None:
+    """`pipeline.eber_candidates` is a switch: true or false, nothing else."""
+    pipe = cfg.get("pipeline") if isinstance(cfg.get("pipeline"), dict) else {}
+    value = pipe.get("eber_candidates")
+    if value is not None and not isinstance(value, bool):
+        raise ValueError(
+            f"pipeline.eber_candidates must be true or false, got {value!r}.")
+
+
+def _check_read_support_attested(cfg: Dict) -> None:
+    """`pipeline.read_support_attested` takes one value; see `_read_support`."""
+    from rebveal._read_support import ATTEST_KEY, validate_attestation
+    pipe = cfg.get("pipeline") if isinstance(cfg.get("pipeline"), dict) else {}
+    try:
+        validate_attestation(pipe.get(ATTEST_KEY))
+    except ValueError as exc:
+        raise ValueError(f"pipeline.{exc}") from exc
+
+
+def _assert_default_include_fits_libraries(cfg: Dict) -> None:
+    """Refuse a DEFAULTED include when a sample is not a standard library.
+
+    `library_prep: none` defaults `eber_policy` to include, which is right
+    for standard gene expression. A sample that declares another `library:`
+    or `enriched: true` is an enriched library inside such a config, and EBER
+    in an enriched library can be a bulk amplicon with no real cell barcode.
+    Nobody chose include for it, so the config has to.
+
+    Raises:
+        ValueError: Naming the samples, when the policy was defaulted.
+    """
+    if (cfg.get("eber_policy_source") != "default"
+            or cfg.get("library_prep") != "none"):
+        return
+    odd = [str(s.get("name")) for s in cfg.get("samples") or []
+           if isinstance(s, dict)
+           and ((s.get("library") or "gex") != "gex" or s.get("enriched") is True)]
+    if odd:
+        raise ValueError(
+            f"eber_policy is not set, and with library_prep: none it would "
+            f"default to 'include', but {len(odd)} sample(s) are not standard "
+            f"gene-expression libraries: {', '.join(odd)}. EBER in an "
+            "enriched library can be a bulk amplicon that carries no real "
+            "cell barcode, and counting it would call cells on an artifact. "
+            "Set `eber_policy: exclude` or `eber_policy: include` at the top "
+            "level of the config so the choice is yours.")
+
 
 #: `rebveal run`'s default latency panel: the caller's list minus EBER.
 _DEF_LATENCY_NO_EBER = [g for g in _DEF_LATENCY if g not in EBER_GENES]
@@ -922,6 +1036,10 @@ def load_run_config(path: str) -> Dict:
     # config); a value typed into a study config must not be believed.
     cfg.pop("cohort_samples", None)
     cfg.pop("metadata_reference_dirs", None)
+    cfg.pop("eber_policy_source", None)
+    cfg.pop("eber_policy_check_libraries", None)
+    _check_eber_candidates_setting(cfg)
+    _check_read_support_attested(cfg)
     derived = resolve_library_prep(cfg)
     cfg["enriched"] = derived["enriched"]
     cfg["capture_mode"] = derived["capture_mode"]
@@ -933,11 +1051,9 @@ def load_run_config(path: str) -> Dict:
     # `cfg.setdefault("latency_genes", _DEF_LATENCY)` that stood here: the
     # default gene set depends on the policy, and EBER-inclusive defaults
     # under `eber_policy: exclude` would be filtered right back out.
-    policy = cfg.setdefault("eber_policy", DEFAULT_EBER_POLICY)
-    if policy not in _EBER_POLICIES:
-        raise ValueError(
-            f"eber_policy must be one of {list(_EBER_POLICIES)}, got {policy!r}"
-        )
+    # One effective policy: `pipeline.eber_policy` is hoisted or refused here,
+    # so what this resolves is what the caller applies.
+    policy, _source = resolve_configured_eber_policy(cfg)
     cfg.setdefault("latency_genes",
                    _DEF_LATENCY if policy == "include" else _DEF_LATENCY_NO_EBER)
     cfg["latency_genes"] = _apply_eber_policy(cfg["latency_genes"], policy)
@@ -1018,6 +1134,7 @@ def load_run_config(path: str) -> Dict:
     from rebveal._cohort_schema import assert_gex_present, normalise
     normalise(cfg)
     assert_gex_present(cfg)
+    _assert_default_include_fits_libraries(cfg)
     return cfg
 
 
@@ -1549,6 +1666,45 @@ def resolve_sample_denominator(sample: Dict, cfg: Dict | None = None):
     return resolve_denominator(own, paired, is_enriched=_is_host_depleted(sample, cfg))
 
 
+def _eber_amplicon_libraries(counts_pkl) -> Dict[str, Optional[str]]:
+    """Libraries whose build-time EBER verdict is a positive amplicon finding.
+
+    `eber_policy_suggested: exclude` is not that: the detector also suggests
+    exclude when a library has too few EBER barcodes to judge, which is most
+    patient libraries. Only `eber_is_amplicon: true` counts. A sidecar written
+    before that field existed is read by its verdict text, where an
+    undecided verdict says "unknown".
+
+    Args:
+        counts_pkl: Path to the counts pickle; its sidecar holds the verdicts.
+
+    Returns:
+        `{library: verdict text}`. Empty when there is no sidecar, it cannot
+        be read, or no library was judged an amplicon.
+    """
+    try:
+        from rebveal._build_pickle import sidecar_path
+        sp = sidecar_path(Path(counts_pkl))
+        if not sp.exists():
+            return {}
+        libs = (json.loads(sp.read_text()) or {}).get("libraries") or {}
+    except (OSError, ValueError, AttributeError) as exc:
+        logger.warning("could not read EBER verdicts from the sidecar: %s", exc)
+        return {}
+    out: Dict[str, Optional[str]] = {}
+    for name, facts in libs.items():
+        facts = facts or {}
+        verdict = facts.get("eber_verdict")
+        if "eber_is_amplicon" in facts:
+            amplicon = facts["eber_is_amplicon"] is True
+        else:
+            amplicon = (facts.get("eber_policy_suggested") == "exclude"
+                        and "unknown" not in str(verdict or "unknown").lower())
+        if amplicon:
+            out[name] = verdict
+    return out
+
+
 def _assert_eber_policy_matches_data(counts_pkl, policy: str, cfg: Dict) -> str:
     """Fail when the configured EBER policy contradicts what the reads show.
 
@@ -1576,7 +1732,12 @@ def _assert_eber_policy_matches_data(counts_pkl, policy: str, cfg: Dict) -> str:
 
     Returns:
         How the policy was checked: ``"not_applicable"`` (nothing to check),
-        ``"acked"``, ``"verified"``, or ``"unverifiable"``. The last one is a
+        ``"acked"``, ``"verified"``, ``"amplicon_suspected"`` or
+        ``"unverifiable"``. ``"amplicon_suspected"`` is the include side: the
+        policy counts EBER and at least 1 library's EBER reads look like a
+        bulk amplicon. The run goes on, because one very EBER-rich cell can
+        fool the detector, and the answer file carries a caveat naming the
+        libraries. ``"unverifiable"`` is a
         WARNING path, not an error -- but it must not stop at a log line, so
         the caller records it in `call_config.yaml` and it becomes a caveat on
         `ebv_positive_cells.csv`. A run whose EBER exclusion was never checked
@@ -1584,7 +1745,20 @@ def _assert_eber_policy_matches_data(counts_pkl, policy: str, cfg: Dict) -> str:
         back to.
     """
     if policy != "exclude":
-        return "not_applicable"
+        suspect = _eber_amplicon_libraries(counts_pkl)
+        if not suspect:
+            return "not_applicable"
+        if cfg.get("eber_policy_ack"):
+            return "acked"
+        logger.warning(
+            "eber_policy is %r but EBER looks like a BULK AMPLICON in %d "
+            "librar%s: %s. EBER-based calls and eber_candidate rows from "
+            "those libraries are suspect, and the answer file says so. Set "
+            "`eber_policy: exclude` if EBER was amplified there, or "
+            "`eber_policy_ack: true` to keep %r and silence this.",
+            policy, len(suspect), "y" if len(suspect) == 1 else "ies",
+            "; ".join(f"{n} ({r})" for n, r in sorted(suspect.items())), policy)
+        return "amplicon_suspected"
     if cfg.get("eber_policy_ack"):
         return "acked"
     libs = {}
@@ -1907,6 +2081,125 @@ def _pkl_covers_samples(pkl_path: str, sample_names) -> bool:
     except Exception:
         return False
     return set(sample_names) <= set(data.keys())
+
+
+def _pkl_read_support_stale(pkl_path: str) -> bool:
+    """Whether a counts pickle holds read support in an older unit.
+
+    True for a BAM-counted pickle with at least 1 molecule whose sidecar does
+    not record fragment counts: one built before 1.18.0, or one with no
+    sidecar. A matrix-built pickle and a pickle with no molecules hold no read
+    support, so they are never stale.
+
+    Args:
+        pkl_path: The run's counts pickle.
+    """
+    from rebveal._pickle_compat import carries_read_support, load_raw
+    from rebveal._read_support import (UNIT_FRAGMENT, has_molecules,
+                                       read_support_unit)
+    try:
+        raw = load_raw(Path(pkl_path))
+    except (OSError, EOFError, pickle.UnpicklingError):
+        return False
+    if not has_molecules(raw) or not carries_read_support(Path(pkl_path), raw=raw):
+        return False
+    return read_support_unit(Path(pkl_path)) != UNIT_FRAGMENT
+
+
+def _pkl_reusable(pkl_path: str, sample_names) -> bool:
+    """Whether the build stage can reuse an existing counts pickle.
+
+    The pickle must cover every sample (see `_pkl_covers_samples`). A
+    BAM-counted pickle must also record that its read support counts sequenced
+    fragments. One built before 1.18.0 counted both alignments of a read pair,
+    so its numbers can be twice the true value, and it is rebuilt.
+
+    Args:
+        pkl_path: The run's counts pickle.
+        sample_names: The samples this run needs.
+    """
+    if not _pkl_covers_samples(pkl_path, sample_names):
+        return False
+    if not _pkl_read_support_stale(pkl_path):
+        return True
+    logger.warning(
+        "build: %s was counted by rebveal before 1.18.0, where the 2 alignments "
+        "of one read pair counted as 2 reads. Rebuilding it from the BAMs.",
+        pkl_path)
+    return False
+
+
+def _fastq_paths_exist(value: object) -> bool:
+    """Whether a sample's `r1` or `r2` setting names files that all exist."""
+    paths = value if isinstance(value, (list, tuple)) else str(value or "").split(",")
+    paths = [str(p).strip() for p in paths if str(p).strip()]
+    return bool(paths) and all(os.path.exists(p) for p in paths)
+
+
+def _check_stale_pickle_can_be_recounted(counts_pkl: str, samples, out: str) -> None:
+    """Say what a rerun over an older counts pickle is about to do.
+
+    `rebveal run` recounts a pickle built before 1.18.0 from each sample's
+    `ebv_only.bam`. When a BAM is gone the align stage runs again first, which
+    can take hours, so that is logged with its reason. When the FASTQs are
+    gone too there is nothing to recount from, and the run stops here with the
+    ways forward instead of failing inside `extract`.
+
+    Args:
+        counts_pkl: The run's counts pickle.
+        samples: The config's `samples` entries.
+        out: The run's output directory.
+
+    Raises:
+        click.ClickException: A sample has neither a BAM nor FASTQs.
+    """
+    if not (_pkl_covers_samples(counts_pkl, [s["name"] for s in samples])
+            and _pkl_read_support_stale(counts_pkl)):
+        return
+    no_bam, no_input = [], []
+    for s in samples:
+        name = s["name"]
+        sdir = os.path.join(out, name)
+        if _exists(os.path.join(sdir, "star", "ebv_only.bam")):
+            continue
+        no_bam.append(name)
+        extracted = all(_exists(os.path.join(sdir, f"{name}_{end}.fq.gz"))
+                        for end in ("R1", "cdna"))
+        raw = _fastq_paths_exist(s.get("r1")) and _fastq_paths_exist(s.get("r2"))
+        if not (extracted or raw):
+            no_input.append(name)
+    if no_input:
+        import click
+        from rebveal._read_support import ATTEST_KEY, ATTEST_SINGLE_RECORD
+        raise click.ClickException(
+            f"{counts_pkl} was counted by rebveal before 1.18.0 (or has no "
+            ".reference.json sidecar) and has to be recounted, but there is "
+            f"nothing to recount from for: {', '.join(no_input)}. Their "
+            "star/ebv_only.bam is gone and so are their FASTQs.\n"
+            "  What changed: before 1.18.0 the 2 alignments of one read pair "
+            "(the R2 read and the cDNA recovered from a long R1) could count "
+            "as 2 reads. From 1.18.0 a read pair counts once.\n"
+            "  Ways forward:\n"
+            "    1. Restore the BAMs or the FASTQs and run `rebveal run` "
+            "again.\n"
+            "    2. If these libraries have a 28 bp R1, or were aligned "
+            "without R1 cDNA recovery, every read pair gave 1 record and the "
+            "counts are unchanged. Call from the existing count file and say "
+            f"so: `rebveal call --config {os.path.join(out, 'call_config.yaml')} "
+            f"--read-support-attested {ATTEST_SINGLE_RECORD}` (or "
+            f"`pipeline.{ATTEST_KEY}: {ATTEST_SINGLE_RECORD}` in that file). "
+            "The outputs record that the unit was attested, not measured.\n"
+            "  Results made with min_reads_per_umi: 1 and without the "
+            "eber_candidate tier don't read read support and are unaffected.")
+    if no_bam:
+        logger.warning(
+            "%s was counted by rebveal before 1.18.0 (or has no sidecar) and "
+            "will be recounted. star/ebv_only.bam is missing for %s, so those "
+            "samples are aligned again from their FASTQs first. If they have "
+            "a 28 bp R1 the counts won't change: `rebveal call "
+            "--read-support-attested single_record_per_pair` on the existing "
+            "count file avoids the realignment.",
+            counts_pkl, ", ".join(no_bam))
 
 
 def _csv_covers_samples(path: str, sample_names) -> bool:
@@ -2335,10 +2628,11 @@ def write_run_diagnostics(out_dir: str, cfg: Dict, per_sample: Dict) -> str:
                 "by_threshold": {str(k): v for k, v in sens.items()},
                 "note": (
                     f"This run counted every molecule (UMI) supported by at "
-                    f"least {cur_floor} read(s) "
+                    f"least {cur_floor} read pair(s) "
                     f"(pipeline.min_reads_per_umi={cur_floor}). The default is "
                     "1, which counts every molecule. A floor of 2 removes "
-                    "molecules seen in a single read. The rows in "
+                    "molecules seen in a single read pair (the 2 reads of one "
+                    "pair count once). The rows in "
                     "by_threshold show what each floor gives on this run; "
                     "docs/read_support.md covers how to choose."),
             }
@@ -2481,6 +2775,8 @@ def run_pipeline(cfg: Dict, force: bool = False) -> None:
     if user_meta:
         _validate_user_metadata(user_meta)
     sample_names = [s["name"] for s in cfg["samples"]]
+    if not force and not cfg.get("enriched", False):
+        _check_stale_pickle_can_be_recounted(counts_pkl, cfg["samples"], out)
 
     # Stage 1+2 per sample: extract -> align (idempotent, per-sample outputs).
     # NOTE (config-schema): `s["cellranger_dir"]` must be the outs/-equivalent
@@ -2568,7 +2864,7 @@ def run_pipeline(cfg: Dict, force: bool = False) -> None:
     # host+EBV BAM on deep libraries).
     enriched = cfg.get("enriched", False)
     build_samples = solo_dirs if enriched else ebv_bam_paths
-    if force or not _pkl_covers_samples(counts_pkl, sample_names):
+    if force or not _pkl_reusable(counts_pkl, sample_names):
         _build(build_samples, counts_pkl, enriched,
                gtf=cfg.get("gtf"),
                ebv_contigs=(cfg.get("pipeline", {}) or {}).get("ebv_contigs"),
@@ -2645,12 +2941,12 @@ def run_pipeline(cfg: Dict, force: bool = False) -> None:
     # library caller can hand `run_pipeline` a raw dict that never went through
     # it. The key itself is recorded in the caller config as the cross-module
     # handoff (see DEFAULT_EBER_POLICY).
-    policy = cfg.get("eber_policy", DEFAULT_EBER_POLICY)
-    if policy not in _EBER_POLICIES:
-        raise ValueError(
-            f"eber_policy must be one of {list(_EBER_POLICIES)}, got {policy!r}"
-        )
+    _check_eber_candidates_setting(cfg)
+    _check_read_support_attested(cfg)
+    policy, policy_source = resolve_configured_eber_policy(cfg)
     eber_check = _assert_eber_policy_matches_data(counts_pkl, policy, cfg)
+    eber_amplicon_libs = (sorted(_eber_amplicon_libraries(counts_pkl))
+                          if eber_check == "amplicon_suspected" else [])
     latency_genes = _apply_eber_policy(
         cfg.get("latency_genes",
                 _DEF_LATENCY if policy == "include" else _DEF_LATENCY_NO_EBER),
@@ -2680,6 +2976,11 @@ def run_pipeline(cfg: Dict, force: bool = False) -> None:
                             _paired_reference_dirs(cfg["samples"]),
                         "output_dir": out, "pipeline": cfg.get("pipeline", {}),
                         "eber_policy": policy,
+                        # Whether anyone chose that policy, and the prep a
+                        # default came from; both reach the answer file.
+                        "eber_policy_source": policy_source,
+                        "library_prep": cfg.get("library_prep"),
+                        "eber_policy_check_libraries": eber_amplicon_libs,
                         # Carries an UNVERIFIED exclusion to the answer file.
                         # A warning is invisible in a long run, which is the
                         # same reason this guard raises in its other branch.

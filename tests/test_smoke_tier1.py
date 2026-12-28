@@ -164,7 +164,9 @@ def test_fixture_is_complete_and_self_consistent(frame_name: str, fake_chr14, tm
     assert list(reference) == expected["ebv_contigs"]
 
     planted = sum(sum(cell["molecules"].values()) for cell in expected["planted_cells"].values())
-    assert expected["n_ebv_reads"] == planted * fx.READS_PER_MOLECULE + 1  # + the weak cell
+    # + the weak cell, + the 2 single-EBER-molecule cells
+    assert expected["n_ebv_reads"] == (planted * fx.READS_PER_MOLECULE + 1
+                                       + len(fx.EBER_CELLS) * fx.EBER_CELL_READS)
 
 
 @pytest.mark.parametrize("frame_name", FRAME_NAMES)

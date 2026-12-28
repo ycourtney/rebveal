@@ -83,7 +83,12 @@ that rate as an upper bound.
 The model behind it is deliberately simple:
 
 - prior frequency of EBV+ B cells: 1 to 30 per 10,000 (`_low` and `_high`)
-- caller recall: 55%
+- caller recall: 55%. Measured on the spike-in ladder (`docs/validation_results.md`):
+  54.5% pooled over 2,220 transplanted positives. Treat the single number as close to
+  meaningless anyway, because recall is a step function of molecule load: **0% at 1 or 2
+  molecules, 21% at 3 to 4, 29% at 5 to 9, 100% at 10 or more.** The pooled figure
+  describes the ladder's load mix rather than the caller, so a cohort of low-load cells is
+  served badly by it. Pass a recall matched to the load you expect
 - a standard (poly-dT) library is assumed to detect 7.5 times fewer EBV+ cells than a
   capture-enriched one. That ratio comes from a single paired library, with a confidence
   interval of 4.5 to 12.3
@@ -109,7 +114,7 @@ power figures as measurements.
 
 ## 3. `funnel`
 
-`rebveal run` writes `"funnel": null` at 1.17.4. The field is reserved for a read-level
+`rebveal run` still writes `"funnel": null` at 1.18.0. The field is reserved for a read-level
 breakdown of where EBV signal was lost (no reads, EBER only, no cell barcode, single-read
 molecules, ambient only). The stage logic exists in `rebveal._ebv_funnel`, and the
 pipeline doesn't populate it yet.

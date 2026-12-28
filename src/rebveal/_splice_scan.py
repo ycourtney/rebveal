@@ -19,7 +19,7 @@ Outputs:
 Usage: EBV_COHORT=ritux python ebv_splice_scanner.py
 """
 import os, sys, csv, pysam
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 
 sys.stdout.reconfigure(line_buffering=True)
@@ -214,7 +214,7 @@ SCANNER_CSV_FIELDS = [
     'sample', 'barcode', 'cell_key', 'canonical_spliced',
     'noncanonical_spliced', 'total_spliced', 'mapq255_canonical',
     'total_ebv_reads', 'mapq255_total', 'genes_canonical',
-    'junction_coords', 'is_known_cell', 'is_b_cell',
+    'junction_coords', 'junction_read_counts', 'is_known_cell', 'is_b_cell',
 ]
 
 
@@ -736,11 +736,16 @@ def build_scanner_rows(bc_data):
         for r in canon:
             canon_genes.update(r['genes'])
 
-        canon_junctions = set()
+        # Reads PER junction, not just the distinct junctions. The caller's
+        # splice-certain tier gates on the read support of the one junction it
+        # promotes a cell on, and a set throws exactly that number away.
+        canon_junctions = Counter()
         for r in canon:
             for jc in r['junctions']:
-                canon_junctions.add(jc)
+                canon_junctions[jc] += 1
         junction_str = '|'.join(f"{s}-{e}" for s, e in sorted(canon_junctions))
+        junction_counts_str = '|'.join(
+            f"{s}-{e}:{canon_junctions[(s, e)]}" for s, e in sorted(canon_junctions))
 
         rows.append({
             'sample': data['sample'],
@@ -754,6 +759,7 @@ def build_scanner_rows(bc_data):
             'mapq255_total': data['mapq255_total'],
             'genes_canonical': '|'.join(sorted(canon_genes)),
             'junction_coords': junction_str,
+            'junction_read_counts': junction_counts_str,
             'is_known_cell': False,
             'is_b_cell': False,
         })
@@ -1095,12 +1101,16 @@ def main():
         for r in canon:
             canon_genes.update(r['genes'])
 
-        # Junction coordinates from canonical reads
-        canon_junctions = set()
+        # Reads PER junction, not just the distinct junctions. The caller's
+        # splice-certain tier gates on the read support of the one junction it
+        # promotes a cell on, and a set throws exactly that number away.
+        canon_junctions = Counter()
         for r in canon:
             for jc in r['junctions']:
-                canon_junctions.add(jc)
+                canon_junctions[jc] += 1
         junction_str = '|'.join(f"{s}-{e}" for s, e in sorted(canon_junctions))
+        junction_counts_str = '|'.join(
+            f"{s}-{e}:{canon_junctions[(s, e)]}" for s, e in sorted(canon_junctions))
 
         is_known = cell_key in metadata
         is_bcell = metadata.get(cell_key, {}).get('is_b_cell', False)
@@ -1117,6 +1127,7 @@ def main():
             'mapq255_total': data['mapq255_total'],
             'genes_canonical': '|'.join(sorted(canon_genes)),
             'junction_coords': junction_str,
+            'junction_read_counts': junction_counts_str,
             'is_known_cell': is_known,
             'is_b_cell': is_bcell,
         })

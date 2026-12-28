@@ -1,19 +1,29 @@
 # rebveal
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25584187.svg)](https://doi.org/10.5281/zenodo.25584187)
+[![PyPI](https://img.shields.io/pypi/v/rebveal.svg)](https://pypi.org/project/rebveal/)
+
 **r**obust **EBV** **e**nrichment **a**nd **l**atency calling in single-cell RNA-seq
 
 rebveal finds EBV-infected B cells in 10x Genomics scRNA-seq data. Every droplet picks up
 some ambient viral RNA, so a simple "1 or more EBV UMIs" rule overcalls badly. rebveal
-realigns the raw reads to a combined human + EBV reference, models each sample's ambient
-EBV signal from its empty droplets and non-B cells, tests every B cell against that null,
-and reports FDR-controlled calls with a latency-program label and the evidence behind each one.
+realigns the raw reads to a combined human + EBV reference and estimates each sample's
+ambient EBV signal: how much from its non-B cells, which genes from the EBV-carrying
+barcodes that aren't cells. It tests every B cell holding 2 or more latency molecules against
+that null and reports each call with a latency-program label and the evidence behind it.
+
+Calls that come from the test are held to a Benjamini-Hochberg FDR of 0.01 within the
+sample. Two limits on that: a cell with a latency-diagnostic splice junction is called
+without the test, and when a sample has too few non-B cells the null is partly assumed.
+The answer file says so when it happens
+([Know your library](https://github.com/ycourtney/rebveal/blob/main/docs/interpreting_results.md#know-your-library)).
 
 New here? Go to **[docs/getting_started.md](https://github.com/ycourtney/rebveal/blob/main/docs/getting_started.md)**. It takes you from
 install to calls on your own data in one linear path.
 
 ## Status
 
-Version 1.17.4, beta. A research tool under active development: numbers can move between
+Version 1.18.0, beta. A research tool under active development: numbers can move between
 versions, so record the version with every result.
 
 | | Supported |
@@ -128,8 +138,10 @@ Every file is described in
 
 `ebv_positive_cells.csv` opens with a commented header: the headline count, the rate per
 10,000 B cells, an evidence ladder, this run's own false-positive check, and every caveat
-that applies. Below it, one row per candidate cell with a `call` column (`high`, `filtered`
-or `evidence_only`). `call == "high"` is the set of EBV+ cells. (The `confidence` column
+that applies. Below it, one row per candidate cell with a `call` column (`high`, `filtered`,
+`eber_candidate` or `evidence_only`). `call == "high"` is the set of called cells. An
+`eber_candidate` is an untested B cell holding EBER below the calling floor: unconfirmed,
+and never counted. (The `confidence` column
 of `positive_cells.csv` is a different thing: a `medium` there is still a call.)
 
 `rebveal verify results/my_study/S1` reports which rebveal version and reference produced a
@@ -145,8 +157,8 @@ The short version. The full version is [docs/interpreting_results.md](https://gi
 - **Always align to a combined human + EBV index.** With an EBV-only index, human reads
   land on the viral genome and inflate calls.
 - **Count molecules.** UMIs are the evidence. Read counts measure amplification.
-- **Choose `eber_policy` on purpose.** The default excludes EBER1/EBER2. That suits
-  enriched libraries and can remove most calls from a standard library.
+- **`eber_policy` defaults by library.** Standard libraries (`library_prep: none`) include
+  EBER1/EBER2; enriched libraries exclude them. Set it yourself to override.
 - **Calls are a lower bound.** A B cell needs 2 or more latency UMIs to be tested.
 - **Latency labels are rule-based** and reflect what was captured in a sparse cell.
 - **The built-in cell typing is a default.** Bring your own labels for anything you publish.
@@ -162,22 +174,24 @@ prints it, and `rebveal verify <results dir>` reports the version that produced 
 set).
 
 > Courtney, Y. C. (2026). rebveal: robust EBV enrichment and latency calling in
-> single-cell RNA-seq (version 1.17.4) [Computer software].
-> https://github.com/ycourtney/rebveal
+> single-cell RNA-seq (version 1.18.0) [Computer software]. Zenodo.
+> https://doi.org/10.5281/zenodo.25584187
 
 ```bibtex
 @software{courtney_rebveal_2026,
   author  = {Courtney, Ya'el C.},
   title   = {rebveal: robust EBV enrichment and latency calling in single-cell RNA-seq},
-  version = {1.17.4},
+  version = {1.18.0},
   year    = {2026},
-  url     = {https://github.com/ycourtney/rebveal}
+  url     = {https://github.com/ycourtney/rebveal},
+  doi     = {10.5281/zenodo.25584187}
 }
 ```
 
 GitHub's "Cite this repository" button gives the same citation, built from
-[`CITATION.cff`](https://github.com/ycourtney/rebveal/blob/main/CITATION.cff). The software has no DOI yet. One will be listed here once
-the first archived release exists.
+[`CITATION.cff`](https://github.com/ycourtney/rebveal/blob/main/CITATION.cff). The DOI
+[10.5281/zenodo.25584187](https://doi.org/10.5281/zenodo.25584187) covers every release; each release also has
+its own DOI on that Zenodo page, for when you need to pin the exact version.
 
 If you aligned to the index that `rebveal fetch-index` downloads, cite it as well, in
 your reference list (a DOI mentioned only in the methods text is usually not counted):

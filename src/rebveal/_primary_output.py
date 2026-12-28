@@ -277,8 +277,8 @@ def _false_positive_lines(n_bcells: Optional[int],
     return out
 
 
-def eber_caveats(policy, check) -> List[str]:
-    """Caveat for an EBER exclusion that was never checked against the data.
+def eber_caveats(policy, check, libraries: Sequence[str] = ()) -> List[str]:
+    """Caveat for an EBER policy the data could not back, or contradicts.
 
     `_run._assert_eber_policy_matches_data` RAISES when the per-library
     detector says EBER is genuine and the policy excludes it. But the detector
@@ -297,11 +297,25 @@ def eber_caveats(policy, check) -> List[str]:
     Args:
         policy: The resolved `eber_policy`.
         check: `_run`'s verdict -- "verified", "acked", "unverifiable",
-            "not_applicable", or None from a config that predates the key.
+            "not_applicable", "amplicon_suspected", or None from a config
+            that predates the key. "amplicon_suspected" is the include-side
+            verdict: the policy counts EBER and a library's EBER reads look
+            like a bulk amplicon.
+        libraries: For "amplicon_suspected", the libraries concerned.
 
     Returns:
         Zero or one caveat string.
     """
+    if check == "amplicon_suspected" and policy != "exclude":
+        named = ", ".join(sorted(str(x) for x in libraries)) or "at least 1 library"
+        return [f"eber_policy is '{policy}', but EBER looks like a BULK "
+                f"AMPLICON in {named} (the per-library EBER check, run when "
+                "the counts were built). EBER-based calls and every "
+                "eber_candidate from those libraries are SUSPECT. One very "
+                "EBER-rich cell can trip this check, so look before you drop "
+                "them. Set `eber_policy: exclude` if EBER was amplified in "
+                "those libraries, or `eber_policy_ack: true` to keep this "
+                "policy and silence this line"]
     if policy != "exclude":
         return []
     if check == "unverifiable":
@@ -402,11 +416,117 @@ def dispersion_caveats(dispersion_source, phi=None) -> List[str]:
             "that measured its own dispersion"]
 
 
+#: Why the `eber_candidate` tier did not run, as the header says it. The
+#: count on that line is then 0 because nothing was looked for, and the words
+#: have to say so: "not looked for" and "none found" are different claims.
+_EBER_TIER_OFF: Dict[str, str] = {
+    "disabled": "tier switched off (pipeline.eber_candidates: false), so "
+                "none were looked for",
+    "policy": "tier off: eber_policy is exclude, so EBER is not per-cell "
+              "evidence in this run",
+    "policy_downweight": "tier off: eber_policy is downweight. EBER is on "
+                         "the panel at a reduced weight, and only "
+                         "eber_policy include switches this tier on",
+    "not_on_panel": "tier off: neither EBER1 nor EBER2 is on the latency "
+                    "panel of this run",
+    "no_read_support": "tier could NOT run: eber_policy is include, but "
+                       "these counts carry no per-UMI read support "
+                       "(matrix-built), so no EBER molecule can be screened. "
+                       "None were looked for, which is not the same as none "
+                       "found",
+    "no_samples": "tier did not run: no sample had counts to screen",
+    "error": "tier could NOT run (see the run log), so none were looked for",
+}
+
+
+def _eber_candidate_lines(n_candidates: int,
+                          eber_tier: Optional[Dict]) -> List[str]:
+    """The `EBER CANDIDATES` block, directly under the rate.
+
+    Args:
+        n_candidates: Rows with `call == eber_candidate`.
+        eber_tier: The caller's record of the tier: `status` ("on" or a key
+            of `_EBER_TIER_OFF`), `min_latency_umi`, `unscreened_samples`, and
+            `ambient` (None when it was not measured). None, from a caller
+            that predates the tier, writes no block at all.
+
+    Returns:
+        Header lines. The count is the number of rows; every other number is
+        one the caller measured, and a number that was not measured is
+        reported as "not measured" instead of being estimated.
+    """
+    if eber_tier is None:
+        return []
+    head = f"# EBER CANDIDATES (call == eber_candidate): {n_candidates:,}"
+    status = str(eber_tier.get("status"))
+    if status == "policy" and eber_tier.get("eber_policy") == "downweight":
+        status = "policy_downweight"
+    if status != "on":
+        return [f"{head} ({_EBER_TIER_OFF.get(status, _EBER_TIER_OFF['error'])})"]
+    floor = eber_tier.get("min_latency_umi", 2)
+    out = [head,
+           f"#   B cells holding EBER below the {floor}-molecule calling "
+           "floor. They were never tested against ambient, are UNCONFIRMED, "
+           "and are NOT in the EBV+ count above."]
+    unscreened = list(eber_tier.get("unscreened_samples") or [])
+    if unscreened:
+        out.append("#   tier could NOT run for " + ", ".join(unscreened)
+                   + ": no per-UMI read support in those counts.")
+    amb = eber_tier.get("ambient")
+    if not amb or not amb.get("n_empty_droplets"):
+        out.append(
+            "#   ambient context: not measured. No sample has 100 or more "
+            "empty droplets to count EBER in (depth-table barcodes that are "
+            "not cells, with 10 or more UMIs and at most a tenth of the "
+            "depth of that sample's shallowest 1% of cells).")
+        return out
+    n, k = int(amb["n_empty_droplets"]), int(amb["n_empty_droplets_with_eber"])
+    used, total = list(amb.get("samples") or []), int(amb.get("n_samples_total") or 0)
+    scope = (f" Covers {len(used)} of {total} samples ({', '.join(used)}); "
+             "the others have too few empty droplets."
+             if used and total > len(used) else "")
+    rule = amb.get("rule") or "depth-table barcodes that are not cells"
+    out.append(
+        f"#   ambient context: {k:,} of {n:,} empty droplets ({rule}) hold an "
+        f"EBER molecule that passes the same screen. Expected from that "
+        f"rate alone among {int(amb['n_b_cells']):,} B cells: "
+        f"{float(amb['expected_b_cells_with_eber']):.1f}.{scope} Context "
+        f"only, this is not a test: a cell and an empty droplet don't take "
+        f"up ambient RNA at the same rate.")
+    return out
+
+
+def _eber_policy_line(eber_policy: Optional[Dict]) -> List[str]:
+    """One line: the EBER policy of this run and where it came from.
+
+    A defaulted policy and a chosen one give different rates on the same
+    library, so the file says which it was.
+    """
+    if not eber_policy or not eber_policy.get("policy"):
+        return []
+    policy, source = eber_policy["policy"], eber_policy.get("source")
+    prep = eber_policy.get("library_prep")
+    if source == "default" and prep:
+        how = f"default for library_prep: {prep}"
+    elif source == "default":
+        how = "default of `rebveal call`; no policy was set"
+    elif source == "cli":
+        how = "set with --eber-policy"
+    else:
+        how = "set in the config"
+    return [f"# eber_policy: {policy} ({how})"]
+
+
 def _headline(n_high: int, n_other: int, n_bcells: Optional[int],
               caveats: Sequence[str], capture_enriched: bool = True,
               rows: Sequence[Dict] = (),
-              decoy: Optional[Dict] = None) -> List[str]:
+              decoy: Optional[Dict] = None,
+              eber_tier: Optional[Dict] = None,
+              eber_policy: Optional[Dict] = None,
+              read_floor: Optional[Dict] = None,
+              ambient_null: Optional[Dict] = None) -> List[str]:
     """Comment block: the number, then everything that qualifies it."""
+    from rebveal._run_provenance import ambient_null_warning, read_floor_lines
     lines = [
         "# rebveal: EBV+ cell calls",
         f"# EBV+ CELLS (call == high): {n_high:,}"
@@ -417,12 +537,20 @@ def _headline(n_high: int, n_other: int, n_bcells: Optional[int],
     else:
         lines.append("#   no B-cell denominator supplied, so no rate is reported. "
                      "A PBMC total would overstate it ~8x.")
+    lines.extend(_eber_candidate_lines(
+        sum(1 for r in rows if r.get("call") == "eber_candidate"), eber_tier))
+    # Straight after the two counts (their lines are pinned to the top) and
+    # before the ladder: whether the background was assumed, and which read
+    # floor the counts rest on.
+    lines.extend(ambient_null_warning(ambient_null))
+    lines.extend(read_floor_lines(read_floor))
     lines.extend(_evidence_ladder(rows, n_bcells))
     lines.extend(_false_positive_lines(n_bcells, decoy))
     if n_other:
         lines.append(
             f"# {n_other:,} further row(s) are NOT EBV+ calls (call is not "
             "high); see the `call` and `why` columns.")
+    lines.extend(_eber_policy_line(eber_policy))
     for c in caveats:
         lines.append(f"# CAVEAT: {c}")
     lines.append("#")
@@ -433,6 +561,13 @@ def _headline(n_high: int, n_other: int, n_bcells: Optional[int],
     lines.append("# call=filtered significant, but composition is late-lytic-dominant or")
     lines.append("#               single-locus. NOT necessarily false: ambient lytic debris")
     lines.append("#               and genuinely lytic cells are indistinguishable here.")
+    lines.append("# call=eber_candidate  a B cell holding at least 1 EBER molecule that")
+    lines.append("#               has 2 or more read pairs (more if min_reads_per_umi is")
+    lines.append("#               higher; the 2 reads of one pair count once)")
+    lines.append("#               and passed the UMI screen, below the calling floor. It was")
+    lines.append("#               never tested, has no fdr, and is NOT counted as EBV+.")
+    lines.append("#               UNCONFIRMED: 1 ambient EBER molecule in a real B cell")
+    lines.append("#               looks exactly like this.")
     lines.append("# call=evidence_only  carries EBV molecules but reached no call. NOT a")
     lines.append("#               positive. Reported so the ladder above is complete and so")
     lines.append("#               you can set your own bar instead of inheriting ours.")
@@ -441,7 +576,7 @@ def _headline(n_high: int, n_other: int, n_bcells: Optional[int],
     lines.append("# n_latency_umi  distinct molecules on the latency gene panel; a")
     lines.append("#                molecule lying in exons shared by two genes (LMP2A")
     lines.append("#                and LMP2B) counts once. Never above n_ebv_umi.")
-    lines.append("#                Filled for call=high only.")
+    lines.append("#                Filled for call=high and call=eber_candidate.")
     lines.append("# n_latency_loci latency loci with at least 1 molecule, counted as")
     lines.append("#                the composition filter counts them: the BART-region")
     lines.append("#                ORFs (BART, RPMS1, A73, BARF0) are one locus and the")
@@ -456,7 +591,11 @@ def write_primary_output(path, rows: Iterable[Dict], *,
                          n_bcells: Optional[int] = None,
                          caveats: Sequence[str] = (),
                          capture_enriched: bool = True,
-                         decoy: Optional[Dict] = None) -> int:
+                         decoy: Optional[Dict] = None,
+                         eber_tier: Optional[Dict] = None,
+                         eber_policy: Optional[Dict] = None,
+                         read_floor: Optional[Dict] = None,
+                         ambient_null: Optional[Dict] = None) -> int:
     """Write `ebv_positive_cells.csv`. Returns the high-confidence count.
 
     Args:
@@ -471,13 +610,24 @@ def write_primary_output(path, rows: Iterable[Dict], *,
             `decoy_from_threshold_reports`. Omitted means the header says the
             rate was not measured rather than quoting the imported constant
             as though it were this run's.
+        eber_tier: The caller's record of the `eber_candidate` tier (see
+            `_eber_candidate_lines`). Omitted means no `EBER CANDIDATES`
+            block is written.
+        eber_policy: `{"policy", "source", "library_prep"}`, so the header
+            can say which policy ran and whether anyone chose it. Omitted
+            means no such line.
+        read_floor: `_run_provenance.read_floor_record`: the read floor, its
+            unit and the count substrate. Omitted means no such line.
+        ambient_null: `_run_provenance.ambient_null_record`. A sample whose
+            null was assumed puts a WARNING under the headline number.
 
     Written even when there are zero calls: an absent file reads as "the tool
     did not run", which is not the same as "no EBV+ cells were found".
     """
     rows = list(rows)
-    ranking = {"high": 0, "marginal": 1, "filtered": 2, "evidence_only": 3}
-    rows.sort(key=lambda r: (ranking.get(str(r.get("call")), 3),
+    ranking = {"high": 0, "marginal": 1, "filtered": 2, "eber_candidate": 3,
+               "evidence_only": 4}
+    rows.sort(key=lambda r: (ranking.get(str(r.get("call")), 4),
                              -float(r.get("n_latency_umi") or 0)))
 
     n_high = sum(1 for r in rows if r.get("call") == "high")
@@ -485,7 +635,8 @@ def write_primary_output(path, rows: Iterable[Dict], *,
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as fh:
         for line in _headline(n_high, len(rows) - n_high, n_bcells, caveats,
-                              capture_enriched, rows, decoy):
+                              capture_enriched, rows, decoy, eber_tier,
+                              eber_policy, read_floor, ambient_null):
             fh.write(line + "\n")
         w = csv.DictWriter(fh, fieldnames=COLUMNS, extrasaction="ignore")
         w.writeheader()

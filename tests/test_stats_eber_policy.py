@@ -31,6 +31,7 @@ from rebveal._call_internal import (
     apply_eber_policy_to_profiles,
     resolve_eber_policy,
 )
+from tests._read_support_fixture import mark_fragment_counted
 
 _CALL_PY = Path(rebveal.__file__).parent / "_call_internal.py"
 
@@ -115,6 +116,7 @@ def _build_fixture(out_dir: Path, target_genes: Dict[str, int],
 
     with open(out_dir / "rebveal_cell_genes.pkl", "wb") as f:
         pickle.dump({"S1": {0.1: inner}}, f)
+    mark_fragment_counted(out_dir / "rebveal_cell_genes.pkl")
     with open(out_dir / "rebveal_ncount.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["cell", "nCount_RNA"])

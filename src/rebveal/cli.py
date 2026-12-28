@@ -1464,10 +1464,34 @@ def build_counts_cmd(solo_dir, sample_id, manifest, out):
                    "composition rules (default 0 = no exemption). Keeps "
                    "cells that are reactivating; the value 5 is measured but "
                    "not independently validated.")
+@click.option("--eber-policy", type=click.Choice(["exclude", "include"]),
+              default=None,
+              help="Whether EBER1/EBER2 count as latency evidence. Overrides "
+                   "the config. `rebveal call` by itself has no library prep "
+                   "to read, so its default is exclude; pass include for a "
+                   "standard (not EBER-amplified) library. `rebveal run` "
+                   "sets this for you from library_prep.")
+@click.option("--no-eber-candidates", is_flag=True, default=False,
+              help="Switch off the eber_candidate tier of "
+                   "ebv_positive_cells.csv. B cells holding EBER below the "
+                   "2-molecule calling floor are then written as "
+                   "evidence_only. The tier never changes which cells are "
+                   "called. Same as pipeline.eber_candidates: false.")
+@click.option("--read-support-attested",
+              type=click.Choice(["single_record_per_pair"]), default=None,
+              help="For a count file built before 1.18.0, or one with no "
+                   "sidecar, when the BAM is gone: state that every read "
+                   "pair gave 1 alignment record (a 28 bp R1, or no R1 cDNA "
+                   "recovery), so its counts equal read-pair counts. Lets a "
+                   "read floor or the eber_candidate tier run without a "
+                   "rebuild. The outputs record that the unit was attested, "
+                   "not measured. Same as pipeline.read_support_attested.")
 def call(config_path: str | None, cohort: str | None, out_dir: str | None,
          fdr_t3: float, fdr_t4: float, threshold: float | None,
          no_precision_filter: bool, precision_min_latency_umi: int | None,
-         precision_lytic_programme_umi: int | None) -> None:
+         precision_lytic_programme_umi: int | None,
+         eber_policy: str | None, no_eber_candidates: bool,
+         read_support_attested: str | None) -> None:
     """Run rEBVeal statistical calling on a cell-gene count pickle.
 
     Needs --config. `rebveal run` does this step for you; use this command to
@@ -1498,6 +1522,12 @@ def call(config_path: str | None, cohort: str | None, out_dir: str | None,
     if precision_lytic_programme_umi is not None:
         cmd += ["--precision-lytic-programme-umi",
                 str(precision_lytic_programme_umi)]
+    if eber_policy:
+        cmd += ["--eber-policy", eber_policy]
+    if no_eber_candidates:
+        cmd += ["--no-eber-candidates"]
+    if read_support_attested:
+        cmd += ["--read-support-attested", read_support_attested]
     # One line, not two stacked tracebacks, when the caller exits nonzero.
     _run_checked(cmd, "rebveal call")
 
@@ -1742,6 +1772,17 @@ def verify(results: str, min_version: str | None, allow_unstamped: bool) -> None
         click.echo("reference:")
         for label, fingerprint in sorted(reference.items()):
             click.echo(f"  {label}: {fingerprint}")
+
+    floor = prov.get("read_floor") or {}
+    if floor:
+        click.echo(f"read floor: min_reads_per_umi "
+                   f"{floor.get('min_reads_per_umi', '-')}, unit "
+                   f"{floor.get('read_support_unit', '-')}, counted from "
+                   f"{floor.get('count_substrate', '-')}; min_latency_umi "
+                   f"{floor.get('min_latency_umi', '-')}")
+    elif not prov.get("unstamped"):
+        click.echo("read floor: NOT RECORDED in this result. Check "
+                   "pipeline.min_reads_per_umi in its config.")
 
     if prov.get("unstamped"):
         click.secho("UNSTAMPED: these calls cannot be attributed to a version.",

@@ -16,11 +16,18 @@ POWER HERE MEANS P(DETECTED), NOT P(EXISTS)
 -------------------------------------------
 ``1-(1-rate)^n`` is the probability an EBV+ cell EXISTS among n B cells. The
 verdict is read as "we would have found one", which additionally requires the
-caller to detect it. Measured recall is ~55%, so the two differ badly: at 20,000
-B cells the existence probability is 0.865 while the detection probability is
-0.667. Reporting the former licensed "we can exclude EBV carriage in this
-cohort" on a library that had a one-in-three chance of missing it. Recall is
-therefore folded into the effective rate for BOTH arms.
+caller to detect it. Recall is ASSUMED to be 0.55, so the two differ badly: at
+20,000 B cells the existence probability is 0.865 while the detection
+probability is 0.667. Reporting the former licensed "we can exclude EBV carriage
+in this cohort" on a library that had a one-in-three chance of missing it.
+Recall is therefore folded into the effective rate for BOTH arms.
+
+The 0.55 is an ASSUMPTION, not a measurement of this caller on real cells. It
+comes from an in-silico spike-in ladder built from one library, which moves the
+EBV profiles of strongly infected cells onto fresh barcodes. Neither the input
+library nor the result table is in this repository, so it cannot be reproduced
+from here, and recall on cells carrying only a few EBV molecules has never been
+measured. Every power figure this module prints inherits that assumption.
 
 THE DENOMINATOR IS B CELLS, NOT CELLS
 -------------------------------------
@@ -68,7 +75,24 @@ __all__ = [
 PREVALENCE_LOW: float = 1 / 10_000
 PREVALENCE_HIGH: float = 30 / 10_000
 
-#: Measured recall of the caller. An EBV+ cell must be PRESENT and DETECTED.
+#: Recall of the caller, as a SINGLE NUMBER. An EBV+ cell must be PRESENT and
+#: DETECTED. Measured on the spike-in ladder of docs/validation_results.md:
+#: 54.5% pooled over 2,220 transplanted positives, which lands on the 0.55 this
+#: has always carried.
+#:
+#: ⚠️ That agreement is a COINCIDENCE and a pooled recall is close to
+#: meaningless here, because recall is a step function of molecule load:
+#:
+#:     1 molecule    0.0%  (225 positives)
+#:     2 molecules   0.0%  (138)
+#:     3-4          21.3%  (461)
+#:     5-9          29.1%  (399)
+#:     10+         100.0%  (997)
+#:
+#: So 0.55 describes the LADDER'S LOAD MIX, not the caller. Change the mix and
+#: it moves while the caller is untouched. Every power figure in this module
+#: inherits that, which is why its verdicts are guides and not measurements.
+#: Pass `recall=` to use a figure matched to the load you actually expect.
 RECALL: float = 0.55
 
 #: Measured per-cell false-positive rate, reported as a range.

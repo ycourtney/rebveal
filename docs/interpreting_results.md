@@ -3,14 +3,31 @@
 What a rebveal call means, and where it stops meaning anything. Read this before a number
 goes into a figure or a paper.
 
-Each point below is how the code behaves at 1.17.4.
+Each point below is how the code behaves at 1.18.0.
 
 ## What a call is
 
 rebveal tests **B cells**. For each one it asks whether the cell carries more EBV latency
-transcripts than ambient RNA would put there, given the cell's sequencing depth. Ambient is
-modelled per sample, from empty droplets and from non-B cells. Calls are FDR-controlled
-within each sample (Benjamini-Hochberg, default 0.01).
+transcripts than ambient RNA would put there, given the cell's sequencing depth.
+
+Ambient is modelled per sample, in 2 parts:
+
+- **How much.** The expected number of ambient latency molecules at a given depth is fit on
+  the sample's non-B cells.
+- **Which genes.** The gene mix of ambient comes from barcodes that hold EBV reads and aren't
+  cells in your metadata (empty droplets).
+
+Cells that pass the test are held to a Benjamini-Hochberg FDR within each sample (default
+0.01). A cell with a latency-diagnostic splice junction is called without that test
+(`tier == "splice"`), so the FDR doesn't cover those rows. Since 1.18.0 such a cell needs
+at least 2 canonical reads on that junction (`pipeline.min_latency_junction_reads`),
+because the junction's structure shows the molecule is genuine EBV latency mRNA without
+showing it was transcribed in that droplet's cell, and ambient is genuine mRNA in the wrong
+droplet.
+
+`rebveal run` writes a depth for cells only. The depth of an empty droplet is never
+recorded, so empty droplets can't stand in for missing non-B cells there. What happens
+then is in [Know your library](#know-your-library).
 
 Consequences:
 
@@ -18,17 +35,61 @@ Consequences:
 - The cell-type labels decide the denominator and the negatives. Wrong labels move every number.
 - A call says "more EBV than ambient explains". It says nothing certain about viral load.
 
+## Know your library
+
+Five properties of a library change what a call means. Check each before you read a number.
+
+**Few non-B cells (a sorted or B-cell-enriched library).** Non-B cells are the measured
+null. Below 50 of them in a sample, rebveal has nothing to measure ambient on:
+
+- the amount of ambient falls back to a fit on empty droplets, and if that fit is
+  unusable, to a fit on the B cells under test with the top 5% trimmed. `summary.json`
+  records which one ran as `glm_latency_source` (`non_b_cells`, `empty_droplets` or
+  `b_cells_trimmed`). The B-cell fit leans toward under-calling;
+- the spread of ambient can't be estimated, so the test assumes a Poisson background. The
+  answer file carries a `# CAVEAT:` saying so. If real ambient is more variable, every
+  p-value is too small. A very clean library with plenty of non-B cells gets the same
+  caveat, because the estimate needs about 50 ambient molecules to work from;
+- the false-positive check in the header reads `could NOT be measured`.
+
+Calls from such a library rest on an assumed null. Say so when you report them.
+
+**A capture primer was spiked in, and the config says `library_prep: none`.** rebveal
+can't detect this today. It takes the declared prep at its word, counts EBER as evidence
+(the default for `none`), and applies the plain-library null. An EBER or latency primer
+adds target molecules that a plain library wouldn't have, so calls come out higher than on
+a plain library of the same cells. The EBER check described under [EBER](#eber) catches a
+bulk amplicon only, and only with a warning. Declare the real prep, and never compare rates
+between a spiked library and a plain one.
+
+**28 bp R1.** Nothing is recovered from R1, so all the cDNA comes from R2 and each read
+pair gives 1 alignment. Read support is 1 per read pair, the same unit as on a long-R1
+library, and the same numbers this kind of library got before 1.18.0. That equality is
+tested on synthetic reads only. rebveal can't read the chemistry from a 28 bp R1: a 3'
+library needs `solo_strand: Forward` set by hand, and a 10 nt UMI needs `umi_len: 10`
+([getting started](getting_started.md#variation-10x-3-libraries)).
+
+**3' chemistry.** Supported since 1.17.2 and tested on synthetic reads. One real 3' library
+has run end to end, and it held no EBV reads. No 3' call has been checked against a known
+positive, so treat 3' calls as unvalidated.
+
+**No empty droplets in the depth table.** This is every `rebveal run` result: the depth
+table lists cells only. The `eber_candidate` ambient line then reads `not measured`, and
+you have no estimate of how many single-EBER B cells ambient alone would give. To get one,
+run `rebveal call` yourself with a depth table that includes the raw barcodes.
+
 ## The `call` column
 
 `ebv_positive_cells.csv` has one row per B cell with any EBV molecule.
 
 | `call` | Meaning | Use |
 |---|---|---|
-| `high` | an EBV+ call. Either `tier` is `T3` (passed the significance test and has a coherent latency composition) or `tier` is `splice` (carries a latency-diagnostic splice junction, whatever the test said) | your EBV+ cells. Each is also a row of `positive_cells.csv` |
+| `high` | an EBV+ call. Either `tier` is `T3` (passed the significance test and has a coherent latency composition) or `tier` is `splice` (carries a latency-diagnostic splice junction on 2 or more reads, whatever the test said) | your EBV+ cells. Each is also a row of `positive_cells.csv` |
 | `filtered` | significant, then removed by the composition filter (late-lytic-dominant, or a single locus) | may be real lytic cells or ambient lytic debris; the data can't separate them |
+| `eber_candidate` | a B cell that was never tested because it holds fewer than 2 latency molecules, and holds at least 1 screened EBER molecule | **not a call, and unconfirmed.** A lead to follow up. Never count these rows as EBV+ cells. See [EBER candidates](#eber-candidates) |
 | `evidence_only` | carries EBV molecules, reached no call | **not a call.** Listed so you can see what sits below the bar. Don't count these rows as EBV+ cells |
 
-Those are the only 3 values. Each cell has one row, and the `why` column says in words what
+Those are the only 4 values, and the file is sorted in that order. Each cell has one row, and the `why` column says in words what
 put it there. The header says the same thing in its second line: `EBV+ CELLS (call == high):
 N of M B cells`.
 
@@ -37,7 +98,7 @@ The count columns:
 | Column | Meaning |
 |---|---|
 | `n_ebv_umi` | distinct EBV molecules (UMIs) in the cell, on any gene |
-| `n_latency_umi` | distinct molecules on the latency gene panel. A molecule in exons shared by LMP2A and LMP2B counts once, so this never exceeds `n_ebv_umi`. Filled for `call == "high"` rows only |
+| `n_latency_umi` | distinct molecules on the latency gene panel. A molecule in exons shared by LMP2A and LMP2B counts once, so this never exceeds `n_ebv_umi`. Filled for `call == "high"` and `call == "eber_candidate"` rows |
 | `n_latency_loci` | latency loci with at least 1 molecule. BART, RPMS1, A73 and BARF0 are 1 locus; the EBNA-LP spellings are 1 locus; LMP2A and LMP2B are 2; EBER1/EBER2 aren't counted |
 
 `obs_latency` in `positive_cells.csv` is a different number: the per-gene sum the test was
@@ -53,7 +114,7 @@ The word "high" appears in 2 places and means 2 things.
 
 | Where | Column | Values | Question it answers |
 |---|---|---|---|
-| `ebv_positive_cells.csv` | `call` | `high`, `filtered`, `evidence_only` | is this cell an EBV+ call? |
+| `ebv_positive_cells.csv` | `call` | `high`, `filtered`, `eber_candidate`, `evidence_only` | is this cell an EBV+ call? |
 | `positive_cells.csv` | `confidence` | `high`, `medium` | among the calls, does this one also have splice evidence? |
 
 `positive_cells.csv` holds only the `call == "high"` cells. Its `confidence` is `high`
@@ -111,18 +172,26 @@ rebveal tells you which kind of zero you have:
 - If STAR mapped nothing, the run stops with `ZeroFromFailedAlignmentError`. That zero is
   an alignment failure.
 
-The detection-floor model uses fixed assumptions (55% recall, a 1 to 30 per 10,000 prior).
-Treat its power figures as rough guides.
+The detection-floor model uses fixed inputs (55% recall, a 1 to 30 per 10,000 prior). The
+55% is measured on the spike-in ladder ([results](validation_results.md)) at 54.5% pooled,
+but recall is a step function of molecule load, **0% at 1 or 2 molecules and 100% at 10 or
+more**, so the pooled figure describes that ladder's load mix and not the caller. The
+prior is still an assumption. Treat the power figures as rough guides.
 
 ## Count molecules
 
 The unit of evidence is the UMI (one molecule). Read counts measure amplification.
 
 - Every count rebveal reports is in UMIs.
-- By default a UMI seen in a single read counts (`pipeline.min_reads_per_umi: 1`). In a
-  deeply sequenced library a single-read UMI is more likely a sequencing error. In a
-  shallow one most real molecules are single-read.
-- A floor of 2 removes every single-read UMI, errors and real molecules alike.
+- A read is one read pair. The R2 read and the cDNA recovered from R1 of the same pair
+  count once.
+- By default a UMI seen in a single read pair counts (`pipeline.min_reads_per_umi: 1`).
+- The number of read pairs behind a UMI reflects PCR duplication and sequencing depth. It
+  doesn't say where the molecule came from: an ambient molecule and a molecule from an
+  infected cell are amplified and sequenced alike. In the libraries checked so far,
+  single-read-pair molecules showed no sign of being sequencing errors.
+- A floor of 2 removes every UMI seen in 1 read pair, whatever its origin. In a shallow
+  library that's most molecules, and a cell with many distinct molecules can drop out.
 - A floor above 1 needs per-UMI read counts, which only BAM-counted libraries have. On a
   matrix-counted library (`v1`, `v2`, `v2.2` by default) a floor above 1 is a config error.
 - `rebveal_diagnostics.json` → `read_support` shows how many cells would remain at a floor
@@ -136,9 +205,13 @@ A B cell is tested only if it carries 2 or more UMIs across the latency gene pan
 floor is fixed in the caller. (`min_latency_umi` under `pipeline:` is accepted, has no
 effect, and draws a warning when set to anything but 2.)
 
-So a truly infected cell captured with a single latency molecule is never called. It
-appears as `evidence_only`. Quiet latency (latency 0/I, a handful of transcripts per cell)
-is where this bites hardest, and it's the main reason calls are a lower bound on infection.
+So a truly infected cell captured with a single latency molecule is never called. Quiet
+latency (latency 0/I, a handful of transcripts per cell) is where this bites hardest, and
+it's the main reason calls are a lower bound on infection.
+
+Such a cell is still listed. It appears as `evidence_only`, or as `eber_candidate` when its
+one molecule is a screened EBER molecule and `eber_policy` is `include`
+(see [EBER candidates](#eber-candidates)). Neither is a call.
 
 The header's evidence ladder shows how many cells sit at 1, 2, 3, 5 and 10+ EBV UMIs, so
 you can see what the floor costs in your data.
@@ -146,33 +219,130 @@ you can see what the floor costs in your data.
 ## EBER
 
 EBER1 and EBER2 are the most abundant EBV RNAs in an infected cell. They are also the
-easiest to get wrong, so rebveal makes you choose.
+easiest to get wrong, so the default depends on the library, and you can override it.
 
 | `eber_policy` | Effect |
 |---|---|
-| `exclude` (default) | EBER1/EBER2 are dropped from the latency panel. They don't count toward the 2-UMI floor or the test |
-| `include` | EBER counts like any other latency gene. A cell with EBER and no other latency gene is labelled `EBER_only` |
+| `exclude` (default for `v1`, `v2`, `v2.2`, `latency16`, `twist`) | EBER1/EBER2 are dropped from the latency panel. They don't count toward the 2-UMI floor or the test |
+| `include` (default for `library_prep: none`) | EBER counts like any other latency gene. A cell with EBER and no other latency gene is labelled `EBER_only` |
 
 Which is right depends on the library:
 
 - **Primer-enriched and capture libraries:** EBER reads are often a bulk amplicon with no
   real cell barcode. `exclude` is the safe choice.
-- **Standard gene expression libraries:** EBER reads can be real per-cell signal, and
-  excluding them can remove most of the calls.
+- **Standard gene expression libraries:** EBER is counted as evidence, and excluding it can
+  remove most of the calls. That is why `include` is the default here. Counting it doesn't
+  make every EBER molecule cell-derived. A cell still needs 2 latency molecules and must
+  beat ambient to be called. A B cell with a single EBER molecule is reported as an
+  `eber_candidate`, never as a call, and such cells are often ambient-compatible: in one
+  clean library they were as frequent as the empty droplets predicted.
 
 What rebveal does about it:
 
-- On standard libraries it inspects each library's EBER reads after the build. If they
-  look like real per-cell signal (20 or more barcodes, no single barcode dominating) while
-  the policy is `exclude`, the run **stops** and tells you to set `eber_policy: include`, or
+- If you set `exclude` on a standard library, it inspects each library's EBER reads after
+  the build. If they look like real per-cell signal (20 or more barcodes, no single barcode
+  dominating), the run **stops** and tells you to set `eber_policy: include`, or
   `eber_policy_ack: true` to keep excluding. Rerunning skips the finished alignment.
 - With fewer than 20 EBER-carrying barcodes it can't judge, keeps `exclude`, and logs a warning.
 - On matrix-counted builds (`v1`, `v2`, `v2.2`) the check can't run. The answer file
   carries a caveat saying the exclusion was not verified.
+- The check runs the other way too. If the policy is `include` and a library's EBER reads
+  look like a bulk amplicon, the run goes on (one very EBER-rich cell can fool the check),
+  logs a warning, and the answer file gets a `# CAVEAT:` naming the libraries. EBER-based
+  calls and candidates from those libraries are suspect. `eber_policy_ack: true` silences it.
+- A config with `library_prep: none`, no `eber_policy`, and a sample that declares
+  `library: eber` (or `twist`, `ebvseq`, or `enriched: true`) **stops at load**. The default
+  would be `include`, and nobody chose that for an enriched library. Set `eber_policy`
+  yourself.
 
 **Set `eber_policy` deliberately for every EBER-enriched library and every standard
 library, state it in your methods, and never compare rates across the two settings.**
-`summary.json` records the policy and the genes dropped.
+`summary.json` records the policy, where it came from (`eber_policy_source`: `default`,
+`config` or `cli`) and the genes dropped. The answer file's header carries the same in 1
+line, for example `# eber_policy: include (default for library_prep: none)`.
+
+### EBER candidates
+
+With `eber_policy: include`, a B cell holding a single EBER molecule sits under the
+2-molecule floor and is never tested. Since 1.18.0 the answer file marks those cells
+`call == "eber_candidate"`, so they're visible without being counted.
+
+A cell is an `eber_candidate` when all of these hold:
+
+- it's a B cell, and it isn't already `high` or `filtered`;
+- the effective `eber_policy` is `include` (`exclude` and `downweight` switch the tier off);
+- the library was counted from the BAM, so each molecule's UMI and read count are known;
+- it was never tested: fewer than 2 molecules on the latency panel;
+- at least 1 of its EBER1/EBER2 molecules has 2 or more read pairs (or
+  `min_reads_per_umi` read pairs, if that is higher) and passes the screen below.
+
+An EBER molecule seen in a single read pair never makes a candidate, even at
+`min_reads_per_umi: 1`. The R2 read and the R1 cDNA of one pair are 1 read pair.
+
+The UMI screen rejects a molecule whose UMI:
+
+- shares 8 or more bases in a row with the 10x template-switch oligo `TTTCTTATATGGG`
+  (the real-data example is the UMI `TCTTATATGG`, a piece of the oligo read as a UMI);
+- has a run of 6 or more of the same base;
+- holds a base outside A, C, G and T;
+- is also assigned to a non-EBER gene in the same cell. That is 1 molecule placed
+  ambiguously, and it can't be counted as EBER.
+
+A cell whose EBER molecules were all rejected stays `evidence_only`, and its `why` names
+the UMI and the reason.
+
+A candidate can hold other EBV molecules, as long as fewer than 2 are on the latency panel.
+When it does, its `why` says how many (`also holds 30 EBV molecules off the latency
+panel`). EBER plus a pile of lytic molecules reads more like debris than like quiet
+latency, so check that number.
+
+**A candidate is unconfirmed.** It was never tested against ambient, it has no `fdr`, and
+it's in no count: `EBV+ CELLS`, the rate, `n_calls` and `positive_cells.csv` are the same
+with the tier on and off. A single ambient EBER molecule that landed in a real, uninfected
+B cell looks identical to a candidate. Nothing in the data can tell the two apart.
+
+The header reports the tier directly under the rate:
+
+```text
+# EBV+ CELLS (call == high): 12 of 30,906 B cells
+#   rate: 3.88 per 10,000 B cells
+# EBER CANDIDATES (call == eber_candidate): 9
+#   B cells holding EBER below the 2-molecule calling floor. They were never tested against ambient, are UNCONFIRMED, and are NOT in the EBV+ count above.
+#   ambient context: 4 of 5,000 empty droplets (depth-table barcodes that are not cells, with 10 or more UMIs and at most a tenth of the depth of that sample's shallowest 1% of cells) hold an EBER molecule that passes the same screen. Expected from that rate alone among 30,906 B cells: 24.7. ...
+```
+
+The numbers in that example are made up to show the layout.
+
+The ambient line is context. It counts how many empty droplets hold a screened EBER
+molecule, and what that rate would give among your B cells. In the example the ambient rate
+alone predicts more EBER-holding B cells than there are candidates, so those 9 could all be
+ambient. It's a rough guide: a cell and an empty droplet don't take up ambient RNA at the
+same rate.
+
+What counts as an empty droplet is strict, and decided per sample. A barcode counts when:
+
+- it's in the depth table, the metadata doesn't call it a cell, and it isn't excluded;
+- it has 10 or more UMIs;
+- its depth is at most a tenth of the 1st percentile of that sample's annotated cells'
+  depth. A barcode as deep as a cell is a cell your metadata left out (a QC drop, say),
+  and it would carry real EBER.
+
+A sample with fewer than 100 such barcodes adds nothing. The rate pools the samples that
+do, the projection uses only their B cells, and the line says how many samples it covers
+when that isn't all of them. If no sample qualifies the line says `not measured`. That's
+the outcome of every `rebveal run`, whose depth table lists cells only
+(see [Know your library](#know-your-library)).
+
+When `eber_policy` is `include` and the counts came from a matrix (no per-UMI read
+support), the tier can't run, and the header says so on that line. Read support is judged
+per sample, so a run that mixes the 2 kinds names the samples the tier skipped.
+
+To switch the tier off, set `pipeline: {eber_candidates: false}` or pass
+`rebveal call --no-eber-candidates`. The candidates are then written as `evidence_only`.
+`summary.json` records `n_eber_candidates`.
+
+To confirm a candidate you need evidence from outside this run: deeper sequencing of the
+same library, an EBER-enriched library of the same cells, or EBER in situ on the sample.
 
 ## Latency labels
 

@@ -191,11 +191,10 @@ jobs:
             exit 1
           fi
 
-  # `make smoke` is the install check the README tells a new user to run first.
-  # It was never run here, so it rotted: a wrong path in an example script and
-  # an expectation naming a gene the annotation had since merged both sat on
-  # main, failing for every person who followed the instructions, while this
-  # workflow stayed green.
+  # `make smoke` is the install check the README tells a new user to run first,
+  # so CI runs it on every commit. A stale path in an example script or an
+  # expectation naming a renamed gene breaks only this job, and would otherwise
+  # reach users while the rest of the workflow stayed green.
   smoke-tier0:
     runs-on: ubuntu-latest
     steps:
@@ -300,3 +299,75 @@ jobs:
             ${{ runner.temp }}/tier1/*/fixture/expected.json
             ${{ runner.temp }}/tier1/*/results/**
             !${{ runner.temp }}/tier1/*/results/**/*.fq.gz
+
+  # Every job above runs rebveal from a checkout: `pip install -e` or
+  # PYTHONPATH=src. `public-tree` builds the public wheel and only lists its
+  # files. So nothing ran the WHEEL, and nothing aligned from the PUBLIC export.
+  # This job does both: it exports the public tree (in the private repository;
+  # the public one is already that tree), builds its wheel, installs the wheel
+  # in a new environment, and runs Tier 1 there with real STAR. A package data
+  # file that the wheel leaves out fails here and nowhere else.
+  wheel-tier1:
+    runs-on: ubuntu-latest
+    env:
+      CHR14_URL: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/chromosomes/chr14.fa.gz
+      CHR14_MD5: c970b8826b6434daa4292d95a300bfd9
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Pick the tree to build from
+        id: tree
+        run: |
+          if [ -x tools/release/make_public_tree.sh ]; then
+            tools/release/make_public_tree.sh "$RUNNER_TEMP/public_tree"
+            echo "path=$RUNNER_TEMP/public_tree" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=$GITHUB_WORKSPACE" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install STAR and samtools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y rna-star samtools
+          STAR --version
+          samtools --version | head -1
+
+      - name: Cache hg38 chr14
+        id: chr14
+        uses: actions/cache@v4
+        with:
+          path: ~/smoke-host/chr14.fa.gz
+          key: hg38-chr14-${{ env.CHR14_MD5 }}
+
+      - name: Download hg38 chr14 (29 MB)
+        if: steps.chr14.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/smoke-host
+          curl -sSfL --retry 5 --retry-delay 10 -o ~/smoke-host/chr14.fa.gz "$CHR14_URL"
+
+      - name: Verify chr14 checksum
+        run: echo "${CHR14_MD5}  ${HOME}/smoke-host/chr14.fa.gz" | md5sum -c -
+
+      - name: Tier 1 on the installed wheel (real STAR, both reference frames)
+        run: >
+          bash "${{ steps.tree.outputs.path }}/examples/smoke/tier1_wheel.sh"
+          --host-fa "$HOME/smoke-host/chr14.fa.gz"
+          --work-dir "$RUNNER_TEMP/tier1_wheel"
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel-tier1
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/tier1_wheel/build.log
+            ${{ runner.temp }}/tier1_wheel/run/*/study.yaml
+            ${{ runner.temp }}/tier1_wheel/run/*/*.log
+            ${{ runner.temp }}/tier1_wheel/run/*/index/Log.out

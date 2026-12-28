@@ -89,7 +89,9 @@
 #'
 #' Reads `ebv_positive_cells.csv` (the answer file, recommended) or
 #' `positive_cells.csv`. The answer file lists every candidate with a `call`
-#' of "high", "filtered" or "evidence_only"; only "high" is an EBV+ call.
+#' of "high", "filtered", "eber_candidate" or "evidence_only"; only "high" is
+#' an EBV+ call. An "eber_candidate" is an untested B cell holding EBER below
+#' the calling floor: unconfirmed, and `rebveal_call` is FALSE for it.
 #' `positive_cells.csv` lists called cells only.
 #'
 #' @param seurat_obj A Seurat object.
@@ -104,7 +106,8 @@
 #'   described above.
 #' @return The Seurat object with new metadata columns: `rebveal_call`
 #'   (logical, TRUE for a "high" call), `rebveal_call_level` ("high",
-#'   "filtered", "evidence_only", or NA for a cell rebveal did not list),
+#'   "filtered", "eber_candidate", "evidence_only", or NA for a cell rebveal
+#'   did not list),
 #'   `rebveal_latency` (NA unless called), `rebveal_confidence`,
 #'   `rebveal_fdr`, `rebveal_tier`, `rebveal_stability`. Columns the given
 #'   file does not carry are NA. A cell without a call is not thereby

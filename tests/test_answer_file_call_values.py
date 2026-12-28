@@ -3,11 +3,13 @@
 Pinned against the real caller, because the file's own legend had drifted from
 the code:
 
-* `call` takes exactly three values. `high` is every cell in
+* `call` takes exactly four values. `high` is every cell in
   `positive_cells.csv`: it passed the T3 test and survived the composition
   filter, or it carries a latency-diagnostic splice junction. `filtered` passed
-  T3 and was removed by the composition filter. `evidence_only` is any other
-  B cell carrying at least one EBV molecule.
+  T3 and was removed by the composition filter. `eber_candidate` is an
+  untested B cell holding a screened EBER molecule below the calling floor
+  (tests/test_eber_candidates.py). `evidence_only` is any other B cell
+  carrying at least one EBV molecule.
 * `marginal` was described in the header legend and is assigned nowhere.
 * `tier` was hard-coded to "T3" on every `high` row, including cells that
   failed T3 and were called on a splice junction alone.
@@ -63,7 +65,7 @@ def test_a_t3_call_keeps_the_t3_tier(tmp_path: Path) -> None:
     assert (row["call"], row["tier"]) == ("high", "T3")
 
 
-def test_only_three_call_values_exist_and_the_legend_lists_exactly_those(
+def test_only_four_call_values_exist_and_the_legend_lists_exactly_those(
         tmp_path: Path) -> None:
     cfg = _build_fixture(tmp_path / "values", {"BYRF1_EBNA2": 9},
                          scanner_junction_coords=EBNA2_JUNCTION)
@@ -71,9 +73,12 @@ def test_only_three_call_values_exist_and_the_legend_lists_exactly_those(
     values = {r["call"] for r in _answer_rows(cfg.parent)}
     assert values == {"high", "evidence_only"}
     legend = _legend(cfg.parent)
-    for value in ("call=high", "call=filtered", "call=evidence_only"):
-        assert value in legend
+    values_in_legend = [line.split()[1] for line in legend.splitlines()
+                        if line.startswith("# call=")]
+    assert values_in_legend == ["call=high", "call=filtered",
+                                "call=eber_candidate", "call=evidence_only"]
     assert "marginal" not in legend
+    assert "Filled for call=high and call=eber_candidate." in legend
 
 
 def _filtered_then_spliced(out_dir: Path) -> Path:

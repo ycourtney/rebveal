@@ -1,0 +1,717 @@
+{
+ "calls": {
+  "floor1": {
+   "n_calls": 6,
+   "rows": [
+    {
+     "barcode": "BG000",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG001",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG002",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG003",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG004",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG005",
+     "call": "eber_candidate",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "1",
+     "tier": ""
+    },
+    {
+     "barcode": "BG006",
+     "call": "eber_candidate",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "1",
+     "tier": ""
+    },
+    {
+     "barcode": "BG007",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG008",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG009",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG010",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG011",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG012",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG013",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "CAND",
+     "call": "evidence_only",
+     "n_ebv_umi": "2",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "GOLDDEEP",
+     "call": "high",
+     "n_ebv_umi": "30",
+     "n_latency_umi": "30",
+     "tier": "T3"
+    },
+    {
+     "barcode": "GOLDEBERONE",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "GOLDEBERTWO",
+     "call": "eber_candidate",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "1",
+     "tier": ""
+    },
+    {
+     "barcode": "GOLDMIXED",
+     "call": "high",
+     "n_ebv_umi": "12",
+     "n_latency_umi": "12",
+     "tier": "T3"
+    },
+    {
+     "barcode": "GOLDONEPAIR",
+     "call": "high",
+     "n_ebv_umi": "30",
+     "n_latency_umi": "30",
+     "tier": "T3"
+    },
+    {
+     "barcode": "GOLDSHORTR1",
+     "call": "high",
+     "n_ebv_umi": "30",
+     "n_latency_umi": "30",
+     "tier": "T3"
+    },
+    {
+     "barcode": "HOMOCELL",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "LATELYTIC",
+     "call": "filtered",
+     "n_ebv_umi": "39",
+     "n_latency_umi": "",
+     "tier": "T3 (composition-filtered)"
+    },
+    {
+     "barcode": "NBASECELL",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "ONEREAD",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "PLAINLMP1",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "POS1",
+     "call": "high",
+     "n_ebv_umi": "35",
+     "n_latency_umi": "35",
+     "tier": "T3"
+    },
+    {
+     "barcode": "POS2",
+     "call": "high",
+     "n_ebv_umi": "35",
+     "n_latency_umi": "35",
+     "tier": "T3"
+    },
+    {
+     "barcode": "TESTED2",
+     "call": "evidence_only",
+     "n_ebv_umi": "2",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "TSOCELL",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    }
+   ]
+  },
+  "floor2": {
+   "n_calls": 5,
+   "rows": [
+    {
+     "barcode": "BG000",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG001",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG002",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG003",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG004",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG005",
+     "call": "eber_candidate",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "1",
+     "tier": ""
+    },
+    {
+     "barcode": "BG006",
+     "call": "eber_candidate",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "1",
+     "tier": ""
+    },
+    {
+     "barcode": "BG007",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG008",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG009",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG010",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG011",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG012",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "BG013",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "CAND",
+     "call": "eber_candidate",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "1",
+     "tier": ""
+    },
+    {
+     "barcode": "GOLDDEEP",
+     "call": "high",
+     "n_ebv_umi": "30",
+     "n_latency_umi": "30",
+     "tier": "T3"
+    },
+    {
+     "barcode": "GOLDEBERTWO",
+     "call": "eber_candidate",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "1",
+     "tier": ""
+    },
+    {
+     "barcode": "GOLDMIXED",
+     "call": "high",
+     "n_ebv_umi": "6",
+     "n_latency_umi": "6",
+     "tier": "T3"
+    },
+    {
+     "barcode": "GOLDSHORTR1",
+     "call": "high",
+     "n_ebv_umi": "30",
+     "n_latency_umi": "30",
+     "tier": "T3"
+    },
+    {
+     "barcode": "HOMOCELL",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "LATELYTIC",
+     "call": "filtered",
+     "n_ebv_umi": "39",
+     "n_latency_umi": "",
+     "tier": "T3 (composition-filtered)"
+    },
+    {
+     "barcode": "NBASECELL",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "PLAINLMP1",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "POS1",
+     "call": "high",
+     "n_ebv_umi": "35",
+     "n_latency_umi": "35",
+     "tier": "T3"
+    },
+    {
+     "barcode": "POS2",
+     "call": "high",
+     "n_ebv_umi": "35",
+     "n_latency_umi": "35",
+     "tier": "T3"
+    },
+    {
+     "barcode": "TESTED2",
+     "call": "evidence_only",
+     "n_ebv_umi": "2",
+     "n_latency_umi": "",
+     "tier": ""
+    },
+    {
+     "barcode": "TSOCELL",
+     "call": "evidence_only",
+     "n_ebv_umi": "1",
+     "n_latency_umi": "",
+     "tier": ""
+    }
+   ]
+  }
+ },
+ "fragments_per_umi": {
+  "GOLDDEEP": {
+   "BYRF1_EBNA2": {
+    "ACTGGGAGAA": 3,
+    "CTGGGGGATG": 3,
+    "GACCTGTCCC": 3,
+    "GCCTGCTCTT": 3,
+    "TGGTCCTAGA": 3,
+    "TTGAAAAGGC": 3
+   },
+   "EBNA1": {
+    "AATGATCGCC": 3,
+    "ATGGCCATCT": 3,
+    "CCGAAGGAAG": 3,
+    "CGGTCCTGAA": 3,
+    "GACCTCCAAG": 3,
+    "GGACCGCTCT": 3,
+    "GTATGTGCAA": 3,
+    "TAGCGCGCCT": 3,
+    "TCGGGGGAGT": 3,
+    "TGGTCACAAT": 3
+   },
+   "LMP1": {
+    "AGTACCGCCG": 3,
+    "ATTACCTGTG": 3,
+    "CATTTAGGGT": 3,
+    "CTGAAATAGG": 3,
+    "GCCCACATTG": 3,
+    "GGCTGATCTA": 3,
+    "TATTGAGGCA": 3,
+    "TTGGCCCGCG": 3
+   },
+   "LMP2A": {
+    "AAATTTACAT": 3,
+    "CGTTTACACC": 3,
+    "GAGCAATGGA": 3,
+    "GTCTTGTCCG": 3,
+    "TCTGGAATAT": 3,
+    "TGTTCCTCAG": 3
+   }
+  },
+  "GOLDEBERONE": {
+   "EBER1": {
+    "CTCGGATTGT": 1
+   }
+  },
+  "GOLDEBERTWO": {
+   "EBER1": {
+    "ATTCTTGTTC": 2
+   }
+  },
+  "GOLDMIXED": {
+   "EBNA1": {
+    "ACGACCCTCC": 2,
+    "CTCAGACGGA": 2,
+    "GAATTGCCCT": 1,
+    "TGCCTACCCG": 1
+   },
+   "LMP1": {
+    "AGGGAGTAGA": 2,
+    "CAGCACATAG": 2,
+    "GCATCTATTG": 1,
+    "TTCAATAAGC": 1
+   },
+   "LMP2A": {
+    "AGCACTCATA": 2,
+    "CACTCCGGTT": 2,
+    "GCTAAGAGCC": 1,
+    "TTAGTAGTGT": 1
+   }
+  },
+  "GOLDONEPAIR": {
+   "BYRF1_EBNA2": {
+    "AGGGAGTCAC": 1,
+    "CAGCACAATC": 1,
+    "GCATCTAAGC": 1,
+    "GGACAACATA": 1,
+    "TAGCCTGCTC": 1,
+    "TTCAATACAT": 1
+   },
+   "EBNA1": {
+    "AGCAGAGACG": 1,
+    "ATCAGGCGCT": 1,
+    "CACTGGCAGC": 1,
+    "CCCGCGTTGA": 1,
+    "CTAATTTTCG": 1,
+    "GCTACTGGCA": 1,
+    "GGTGTAAGAT": 1,
+    "GTTACTGACG": 1,
+    "TACTCTGAAA": 1,
+    "TTAGAGTCCA": 1
+   },
+   "LMP1": {
+    "AGGACCCGGG": 1,
+    "ATGACGCACC": 1,
+    "CAGTAGTACG": 1,
+    "CCGGTAGCAA": 1,
+    "GCACGGTCCT": 1,
+    "GGATATCTCG": 1,
+    "TAGTCACCTA": 1,
+    "TTCGAACTGC": 1
+   },
+   "LMP2A": {
+    "ACACAATTTC": 1,
+    "CGTCGCTCAG": 1,
+    "CTTATATCCG": 1,
+    "GAGTGGACAG": 1,
+    "GCGCGATGTG": 1,
+    "TGTCAGATGT": 1
+   }
+  },
+  "GOLDSHORTR1": {
+   "BYRF1_EBNA2": {
+    "ACCGCAGGGC": 2,
+    "AGCGGCATCA": 2,
+    "CTAGTGCTAA": 2,
+    "GCTGCAGGAG": 2,
+    "TGATGACGGA": 2,
+    "TTAACCAACA": 2
+   },
+   "EBNA1": {
+    "AATGTGAATT": 2,
+    "ATGGACTTTT": 2,
+    "CAGCATCTCT": 2,
+    "CCGATCGGCA": 2,
+    "CGGTACTCCT": 2,
+    "GACCGCGATT": 2,
+    "GGACAGGCGC": 2,
+    "GTATCTTAAG": 2,
+    "TAGCCCACTT": 2,
+    "TCGGCGACTG": 2
+   },
+   "LMP1": {
+    "AACCTAGTCA": 2,
+    "ATACACCGCA": 2,
+    "CCATACGGTA": 2,
+    "CGAGGGGATT": 2,
+    "GGGTTGGATG": 2,
+    "GTGCCGTACG": 2,
+    "TAAATCGACA": 2,
+    "TCACTAGTTC": 2
+   },
+   "LMP2A": {
+    "AAAATGATGG": 2,
+    "CCTCCAACTC": 2,
+    "CGTATGAGCG": 2,
+    "GAGGTAGCGC": 2,
+    "GTCATTTGTC": 2,
+    "TCTTCAAGGA": 2
+   }
+  }
+ },
+ "primary_alignments_per_umi": {
+  "GOLDDEEP": {
+   "BYRF1_EBNA2": {
+    "ACTGGGAGAA": 6,
+    "CTGGGGGATG": 6,
+    "GACCTGTCCC": 6,
+    "GCCTGCTCTT": 6,
+    "TGGTCCTAGA": 6,
+    "TTGAAAAGGC": 6
+   },
+   "EBNA1": {
+    "AATGATCGCC": 6,
+    "ATGGCCATCT": 6,
+    "CCGAAGGAAG": 6,
+    "CGGTCCTGAA": 6,
+    "GACCTCCAAG": 6,
+    "GGACCGCTCT": 6,
+    "GTATGTGCAA": 6,
+    "TAGCGCGCCT": 6,
+    "TCGGGGGAGT": 6,
+    "TGGTCACAAT": 6
+   },
+   "LMP1": {
+    "AGTACCGCCG": 6,
+    "ATTACCTGTG": 6,
+    "CATTTAGGGT": 6,
+    "CTGAAATAGG": 6,
+    "GCCCACATTG": 6,
+    "GGCTGATCTA": 6,
+    "TATTGAGGCA": 6,
+    "TTGGCCCGCG": 6
+   },
+   "LMP2A": {
+    "AAATTTACAT": 6,
+    "CGTTTACACC": 6,
+    "GAGCAATGGA": 6,
+    "GTCTTGTCCG": 6,
+    "TCTGGAATAT": 6,
+    "TGTTCCTCAG": 6
+   }
+  },
+  "GOLDEBERONE": {
+   "EBER1": {
+    "CTCGGATTGT": 2
+   }
+  },
+  "GOLDEBERTWO": {
+   "EBER1": {
+    "ATTCTTGTTC": 4
+   }
+  },
+  "GOLDMIXED": {
+   "EBNA1": {
+    "ACGACCCTCC": 4,
+    "CTCAGACGGA": 4,
+    "GAATTGCCCT": 2,
+    "TGCCTACCCG": 2
+   },
+   "LMP1": {
+    "AGGGAGTAGA": 4,
+    "CAGCACATAG": 4,
+    "GCATCTATTG": 2,
+    "TTCAATAAGC": 2
+   },
+   "LMP2A": {
+    "AGCACTCATA": 4,
+    "CACTCCGGTT": 4,
+    "GCTAAGAGCC": 2,
+    "TTAGTAGTGT": 2
+   }
+  },
+  "GOLDONEPAIR": {
+   "BYRF1_EBNA2": {
+    "AGGGAGTCAC": 2,
+    "CAGCACAATC": 2,
+    "GCATCTAAGC": 2,
+    "GGACAACATA": 2,
+    "TAGCCTGCTC": 2,
+    "TTCAATACAT": 2
+   },
+   "EBNA1": {
+    "AGCAGAGACG": 2,
+    "ATCAGGCGCT": 2,
+    "CACTGGCAGC": 2,
+    "CCCGCGTTGA": 2,
+    "CTAATTTTCG": 2,
+    "GCTACTGGCA": 2,
+    "GGTGTAAGAT": 2,
+    "GTTACTGACG": 2,
+    "TACTCTGAAA": 2,
+    "TTAGAGTCCA": 2
+   },
+   "LMP1": {
+    "AGGACCCGGG": 2,
+    "ATGACGCACC": 2,
+    "CAGTAGTACG": 2,
+    "CCGGTAGCAA": 2,
+    "GCACGGTCCT": 2,
+    "GGATATCTCG": 2,
+    "TAGTCACCTA": 2,
+    "TTCGAACTGC": 2
+   },
+   "LMP2A": {
+    "ACACAATTTC": 2,
+    "CGTCGCTCAG": 2,
+    "CTTATATCCG": 2,
+    "GAGTGGACAG": 2,
+    "GCGCGATGTG": 2,
+    "TGTCAGATGT": 2
+   }
+  },
+  "GOLDSHORTR1": {
+   "BYRF1_EBNA2": {
+    "ACCGCAGGGC": 2,
+    "AGCGGCATCA": 2,
+    "CTAGTGCTAA": 2,
+    "GCTGCAGGAG": 2,
+    "TGATGACGGA": 2,
+    "TTAACCAACA": 2
+   },
+   "EBNA1": {
+    "AATGTGAATT": 2,
+    "ATGGACTTTT": 2,
+    "CAGCATCTCT": 2,
+    "CCGATCGGCA": 2,
+    "CGGTACTCCT": 2,
+    "GACCGCGATT": 2,
+    "GGACAGGCGC": 2,
+    "GTATCTTAAG": 2,
+    "TAGCCCACTT": 2,
+    "TCGGCGACTG": 2
+   },
+   "LMP1": {
+    "AACCTAGTCA": 2,
+    "ATACACCGCA": 2,
+    "CCATACGGTA": 2,
+    "CGAGGGGATT": 2,
+    "GGGTTGGATG": 2,
+    "GTGCCGTACG": 2,
+    "TAAATCGACA": 2,
+    "TCACTAGTTC": 2
+   },
+   "LMP2A": {
+    "AAAATGATGG": 2,
+    "CCTCCAACTC": 2,
+    "CGTATGAGCG": 2,
+    "GAGGTAGCGC": 2,
+    "GTCATTTGTC": 2,
+    "TCTTCAAGGA": 2
+   }
+  }
+ }
+}

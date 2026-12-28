@@ -27,6 +27,7 @@ import pytest
 
 import rebveal
 from rebveal._cell_keys import CellKeyReader, check_table_join
+from tests._read_support_fixture import mark_fragment_counted
 
 _CALL_PY = Path(rebveal.__file__).parent / "_call_internal.py"
 N_B, N_NONB, N_EMPTY, N_POS = 60, 120, 150, 6
@@ -72,6 +73,7 @@ def _fixture(out: Path, meta_header: Sequence[str], meta_id: IdWriter,
 
     with open(out / "rebveal_cell_genes.pkl", "wb") as f:
         pickle.dump(pkl, f)
+    mark_fragment_counted(out / "rebveal_cell_genes.pkl")
     with open(out / "rebveal_ncount.csv", "w", newline="") as f:
         csv.writer(f).writerows([("sample", "barcode", "nCount_RNA"), *nc_rows])
     with open(out / "rebveal_metadata.csv", "w", newline="") as f:

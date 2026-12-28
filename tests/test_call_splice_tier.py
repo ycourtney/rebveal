@@ -52,6 +52,7 @@ def _build_fixture(
     out_dir: Path,
     target_genes: Dict[str, int],
     scanner_junction_coords: Optional[str] = None,
+    scanner_junction_reads: int = 2,
 ) -> Path:
     """Build a minimal --config-mode cohort and return its config.yaml path.
 
@@ -103,8 +104,14 @@ def _build_fixture(
         with open(splice_dir / "splice_scanner.csv", "w", newline="") as f:
             w = csv.writer(f)
             w.writerow(["cell_key", "canonical_spliced", "mapq255_canonical",
-                        "genes_canonical", "total_ebv_reads", "junction_coords"])
-            w.writerow(["S1_TARGET", 1, 0, "", 1, scanner_junction_coords])
+                        "genes_canonical", "total_ebv_reads", "junction_coords",
+                        "junction_read_counts"])
+            # 2 reads: these tests are about which junctions promote a cell,
+            # not about the read floor. The floor itself is covered by
+            # test_splice_certain_gate.py and by the 1-read case below.
+            w.writerow(["S1_TARGET", scanner_junction_reads, 0, "",
+                        scanner_junction_reads, scanner_junction_coords,
+                        f"{scanner_junction_coords}:{scanner_junction_reads}"])
 
     cfg_path = out_dir / "config.yaml"
     cfg_path.write_text(

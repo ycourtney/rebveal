@@ -14,7 +14,15 @@ examples/smoke/tier0.sh
 examples/smoke/tier1_run.sh --host-fa /path/to/chr14.fa.gz
 ```
 
-Both work from a bare checkout. `PYTHONPATH=src` is set for you, so the scripts test the
+To test the wheel a user would install:
+
+```bash
+make smoke-tier1-wheel HOST_FA=chr14.fa.gz   # builds the wheel, installs it in a new environment, runs Tier 1
+```
+
+It needs network access for pip. `examples/smoke/tier1_wheel.sh --help` lists the options.
+
+The first two work from a bare checkout. `PYTHONPATH=src` is set for you, so the scripts test the
 code in this directory whether or not you've run `pip install`.
 
 | | Tier 0 | Tier 1 |
@@ -91,12 +99,14 @@ Both run by default. Options, as `make` variables or script flags:
 
 ### The library
 
-203 cells, 23 of them B cells by marker genes, 180 T-like background.
+205 cells, 25 of them B cells by marker genes, 180 T-like background.
 
 | cells | planted | what has to come out |
 |---|---|---|
 | `POS1`, `POS2` | a latency program: EBNA1, EBNA3A, LMP1, LMP2A, BART (4 reads per molecule) | called `high` in `ebv_positive_cells.csv`, with exactly the planted molecules per gene |
 | `WEAK` | 1 EBNA1 molecule, 1 read | counted, listed as `evidence_only`, never called |
+| `EBERC` | 1 EBER1 molecule, 2 reads, a clean UMI | listed as `eber_candidate`: under the 2-molecule floor, so never tested and never called |
+| `EBERTSO` | 1 EBER1 molecule, 2 reads, a UMI holding 10 bases of the template-switch oligo | listed as `evidence_only`: the UMI screen rejects its molecule |
 | 20 negative B cells | no EBV | absent from the answer file |
 | 180 background cells | no EBV | absent, and `t_cell_fp` is 0 |
 | every cell | 2 host molecules cut from IGH | **0 reads on any EBV contig** |

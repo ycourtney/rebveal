@@ -21,10 +21,17 @@ happened, and it looked like a biological result.
 from __future__ import annotations
 
 import collections
+import json
 import logging
 import pickle
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
+
+from rebveal._pickle_compat import carries_read_support, load_raw
+from rebveal._read_support import (SIDECAR_UNIT_KEY, UNIT_ALIGNMENT,
+                                   UNIT_FRAGMENT, UNIT_NOT_APPLICABLE,
+                                   UNIT_UNKNOWN, has_molecules,
+                                   read_support_unit)
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +119,58 @@ def merge(arms: Mapping[str, Dict], thresholds: Iterable[float],
     return {sample: {t: plain for t in ths}}, stats
 
 
+def arm_read_support_unit(pickle_path: Path) -> str:
+    """The read-support unit of one arm's pickle, for carrying into a merge.
+
+    Args:
+        pickle_path: The arm's count pickle.
+
+    Returns:
+        `not_applicable` for a matrix-built pickle or one with no molecules,
+        which hold no read support. Else what the sidecar records:
+        `fragment`, `alignment` (a sidecar from before 1.18.0), or `unknown`
+        (no sidecar, or a value rebveal does not know).
+    """
+    raw = load_raw(Path(pickle_path))
+    if not has_molecules(raw) or not carries_read_support(Path(pickle_path), raw=raw):
+        return UNIT_NOT_APPLICABLE
+    unit = read_support_unit(Path(pickle_path))
+    return unit if unit in (UNIT_FRAGMENT, UNIT_ALIGNMENT) else UNIT_UNKNOWN
+
+
+def merged_read_support_unit(by_arm: Mapping[str, str]) -> str:
+    """The read-support unit of a merged pickle.
+
+    Arms that hold no read support don't vote. The merged unit is the one
+    unit the remaining arms agree on. When they disagree, or any of them is
+    `unknown`, the merge is `unknown`: `rebveal call` then treats it like a
+    count file with no sidecar.
+
+    Args:
+        by_arm: `{arm: arm_read_support_unit(...)}`.
+    """
+    units = {u for u in by_arm.values() if u != UNIT_NOT_APPLICABLE}
+    if not units:
+        return UNIT_NOT_APPLICABLE
+    if len(units) == 1 and units <= {UNIT_FRAGMENT, UNIT_ALIGNMENT}:
+        return next(iter(units))
+    return UNIT_UNKNOWN
+
+
+def _write_merge_sidecar(pickle_path: Path, unit: str, by_arm: Mapping[str, str],
+                         sources: Mapping[str, str]) -> None:
+    """Record the merged pickle's read-support unit beside it.
+
+    The reference fields of a built pickle (GTF, build) are left out: the
+    arms can differ there, and this file must not claim one for all of them.
+    """
+    record = {"source": "rebveal merge", SIDECAR_UNIT_KEY: unit,
+              "read_support_unit_by_arm": dict(by_arm),
+              "merged_from": dict(sources)}
+    Path(str(pickle_path) + ".reference.json").write_text(
+        json.dumps(record, indent=2) + "\n")
+
+
 def resolve_arm_dir(dirs: Sequence[Path], sample: str, arm: str) -> Optional[Path]:
     """Pick the one run directory in `dirs` that holds `sample` for this arm.
 
@@ -136,6 +195,7 @@ def merge_sample(run_dirs: Mapping[str, Sequence[Path]], sample: str,
     arms: Dict[str, Dict] = {}
     thresholds: Set[float] = set()
     sources: Dict[str, str] = {}
+    units: Dict[str, str] = {}
     for arm, dirs in run_dirs.items():
         dirs = [dirs] if isinstance(dirs, (str, Path)) else list(dirs)
         d = resolve_arm_dir(dirs, sample, arm)
@@ -146,14 +206,27 @@ def merge_sample(run_dirs: Mapping[str, Sequence[Path]], sample: str,
             arms[arm] = table
             thresholds |= th
             sources[arm] = str(d)
+            units[arm] = arm_read_support_unit(Path(d) / sample / PICKLE_NAME)
     if not arms:
         raise FileNotFoundError(f"{sample}: no arm pickle found in {list(run_dirs.values())}")
     obj, stats = merge(arms, thresholds, sample)
     stats["sources"] = sources
+    unit = merged_read_support_unit(units)
+    stats["read_support_unit"] = unit
+    stats["read_support_unit_by_arm"] = units
+    if unit in (UNIT_UNKNOWN, UNIT_ALIGNMENT):
+        logger.warning(
+            "%s: the merged count file's read-support unit is %s (by arm: %s). "
+            "At least 1 arm was counted by rebveal before 1.18.0, has no "
+            "sidecar, or disagrees with another. `rebveal call` will stop on "
+            "it when a read floor or the eber_candidate tier is in use. "
+            "Rebuild those arms with `rebveal run` and merge again.",
+            sample, unit, units)
     out = Path(out_dir) / sample
     out.mkdir(parents=True, exist_ok=True)
     with open(out / PICKLE_NAME, "wb") as fh:
         pickle.dump(obj, fh)
+    _write_merge_sidecar(out / PICKLE_NAME, unit, units, sources)
     logger.info("%s: pooled %d molecules across %s (overlap %.1f%%) -> %s",
                 sample, stats["molecules_pooled"],
                 "+".join(sorted(arms)), 100 * stats["overlap_fraction"], out)

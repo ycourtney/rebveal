@@ -53,27 +53,35 @@ _ACCEPTOR_0BASED = 36097
 _FLANK = 30  # comfortably above MIN_M_BP=20
 
 
-def _write_ebv_only_bam(bam_path: Path, barcode: str) -> None:
-    """Write a 1-read BAM: one canonical, anchored EBNA2 splice read tagged
-    with `barcode`, on the real NC_007605.1 contig."""
+def _write_ebv_only_bam(bam_path: Path, barcode: str, n_reads: int = 2) -> None:
+    """Write a BAM of canonical, anchored EBNA2 splice reads on `barcode`.
+
+    `n_reads` defaults to 2 because the splice-certain tier needs 2 reads on
+    the latency junction since 1.18.0 (`pipeline.min_latency_junction_reads`).
+    One read leaves the cell held back at `evidence_only`, which is what
+    `test_one_read_is_held_back_by_the_splice_read_gate` checks.
+    """
     header = {
         "HD": {"VN": "1.6", "SO": "coordinate"},
         "SQ": [{"SN": CONTIG_NAME, "LN": 171_823}],
     }
     with pysam.AlignmentFile(str(bam_path), "wb", header=header) as bam:
-        seg = pysam.AlignedSegment(bam.header)
-        seg.query_name = "read_ebna2_splice"
-        seg.flag = 0
-        seg.reference_id = 0
-        seg.reference_start = _DONOR_0BASED - _FLANK
-        seg.mapping_quality = 255
-        intron_len = _ACCEPTOR_0BASED - _DONOR_0BASED
-        seg.cigartuples = [(0, _FLANK), (3, intron_len), (0, _FLANK)]
-        seg.query_sequence = "A" * (2 * _FLANK)
-        seg.query_qualities = [30] * (2 * _FLANK)
-        seg.set_tag("CB", barcode)
-        seg.set_tag("CR", barcode)
-        bam.write(seg)
+        for i in range(n_reads):
+            seg = pysam.AlignedSegment(bam.header)
+            # Distinct query names: the scanner counts reads, and two records
+            # sharing a name are one fragment.
+            seg.query_name = f"read_ebna2_splice_{i}"
+            seg.flag = 0
+            seg.reference_id = 0
+            seg.reference_start = _DONOR_0BASED - _FLANK
+            seg.mapping_quality = 255
+            intron_len = _ACCEPTOR_0BASED - _DONOR_0BASED
+            seg.cigartuples = [(0, _FLANK), (3, intron_len), (0, _FLANK)]
+            seg.query_sequence = "A" * (2 * _FLANK)
+            seg.query_qualities = [30] * (2 * _FLANK)
+            seg.set_tag("CB", barcode)
+            seg.set_tag("CR", barcode)
+            bam.write(seg)
     pysam.index(str(bam_path))
 
 
@@ -97,10 +105,13 @@ def _write_solo(d: Path, genes, barcodes, dense) -> None:
 _N_BACKGROUND = 200
 
 
-def test_splice_scan_stage_fires_end_to_end(tmp_path, monkeypatch):
-    """T3-negative, splice-certain-only cell must reach positive_cells.csv
-    tagged tier=splice, via the REAL splice-scan stage inside run_pipeline
-    -- no hand-written splice_scanner.csv anywhere in this test."""
+def _fixture(tmp_path, monkeypatch, n_reads: int = 2):
+    """The end-to-end splice fixture, shared by the tests below.
+
+    Returns `(out_dir, cfg)` with `run_pipeline` not yet called, so a test can
+    adjust the config first. `n_reads` is how many canonical spliced reads
+    TARGET carries on the latency junction.
+    """
     import rebveal._run as R
 
     out = tmp_path / "out"
@@ -115,26 +126,19 @@ def test_splice_scan_stage_fires_end_to_end(tmp_path, monkeypatch):
             ["SEED0-1", "SEED1-1", "SEED2-1"],
             [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         )
-        _write_ebv_only_bam(Path(out_dir) / "ebv_only.bam", "TARGET")
+        _write_ebv_only_bam(Path(out_dir) / "ebv_only.bam", "TARGET",
+                            n_reads=n_reads)
 
     monkeypatch.setattr(R, "_extract", lambda *a, **k: None)
     monkeypatch.setattr(R, "_align", fake_align)
-    # Deliberately NOT stubbing `_splice_scan` / `rebveal._splice_scan` --
-    # that is the exact gap this task closes. If the splice-scan stage were
-    # removed from run_pipeline (or a no-op stub were substituted here),
-    # `splice/splice_scanner.csv` would never be produced and this test
-    # would fail at the `scanner_csv.exists()` assertion below.
 
     out.mkdir(parents=True)
 
-    # Pre-populate ncount/metadata directly so the marker-based `annotate`
-    # stage is skipped (same coverage-based skip check
-    # `test_run_skips_completed_stage` in test_run.py already exercises) --
-    # no CellRanger filtered_feature_bc_matrix fixture needed. Every
-    # barcode is marked a B cell directly; TARGET carries ZERO EBV UMI
-    # evidence (absent from the solo matrix), so it cannot possibly be
-    # T3-called -- its only route to positive_cells.csv is the splice tier.
-    bcs = ["TARGET"] + [f"BG{i:03d}" for i in range(_N_BACKGROUND)] + ["SEED0", "SEED1", "SEED2"]
+    # Every barcode is marked a B cell directly; TARGET carries ZERO EBV UMI
+    # evidence (absent from the solo matrix), so it cannot be T3-called and
+    # its only route to positive_cells.csv is the splice tier.
+    bcs = (["TARGET"] + [f"BG{i:03d}" for i in range(_N_BACKGROUND)]
+           + ["SEED0", "SEED1", "SEED2"])
     with open(out / "rebveal_ncount.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["sample", "barcode", "nCount_RNA"])
@@ -151,12 +155,23 @@ def test_splice_scan_stage_fires_end_to_end(tmp_path, monkeypatch):
         "enriched": True,
         "star_index": "unused",
         "whitelist": "unused",
-        "samples": [{"name": "S1", "cellranger_dir": str(tmp_path / "cellranger_unused")}],
+        "samples": [{"name": "S1",
+                     "cellranger_dir": str(tmp_path / "cellranger_unused")}],
         "pipeline": {"fdr_t3": 0.01, "fdr_t4": 0.01, "min_latency_umi": 2,
                      "restrict_to_bcells": True, "paired": False},
         "latency_genes": ["BYRF1_EBNA2", "EBER1", "EBER2", "LMP1"],
         "lytic_genes": ["BZLF1"],
     }
+    return out, cfg
+
+
+def test_splice_scan_stage_fires_end_to_end(tmp_path, monkeypatch):
+    """T3-negative, splice-certain-only cell must reach positive_cells.csv
+    tagged tier=splice, via the REAL splice-scan stage inside run_pipeline
+    -- no hand-written splice_scanner.csv anywhere in this test."""
+    import rebveal._run as R
+
+    out, cfg = _fixture(tmp_path, monkeypatch)
 
     R.run_pipeline(cfg, force=False)
 
@@ -169,6 +184,9 @@ def test_splice_scan_stage_fires_end_to_end(tmp_path, monkeypatch):
     assert int(scanner_rows["S1_TARGET"]["canonical_spliced"]) >= 1
     assert scanner_rows["S1_TARGET"]["junction_coords"] == \
         f"{_DONOR_0BASED}-{_ACCEPTOR_0BASED}"
+    # Per-junction read support, which the splice-certain gate reads.
+    assert scanner_rows["S1_TARGET"]["junction_read_counts"] == \
+        f"{_DONOR_0BASED}-{_ACCEPTOR_0BASED}:2"
 
     # --- The splice-certain tier must have actually fired end-to-end.
     with open(out / "positive_cells.csv", newline="") as f:
@@ -177,6 +195,52 @@ def test_splice_scan_stage_fires_end_to_end(tmp_path, monkeypatch):
     assert rows["TARGET"]["tier"] == "splice"
     assert rows["TARGET"]["ebna2_active"] == "True"
     assert rows["TARGET"]["n_latency_junctions"] == "1"
+
+
+def test_one_read_is_held_back_by_the_splice_read_gate(tmp_path, monkeypatch):
+    """A single spliced read must NOT promote a cell to `high`.
+
+    Same fixture as the end-to-end test above with one read instead of two.
+    The structure is identical and still latency-diagnostic: what differs is
+    only the read support, which is the whole point of the gate. Measured on
+    two cohorts, every doubtful splice-certain call was the single-read one
+    (docs/validation_results.md).
+    """
+    import rebveal._run as R
+
+    out, cfg = _fixture(tmp_path, monkeypatch, n_reads=1)
+    R.run_pipeline(cfg, force=False)
+
+    scanner_csv = out / "splice" / "splice_scanner.csv"
+    with open(scanner_csv, newline="") as f:
+        scanner_rows = {row["cell_key"]: row for row in csv.DictReader(f)}
+    # The scanner still SEES it: the gate is in the caller, not the scan.
+    assert scanner_rows["S1_TARGET"]["junction_read_counts"] == \
+        f"{_DONOR_0BASED}-{_ACCEPTOR_0BASED}:1"
+
+    with open(out / "positive_cells.csv", newline="") as f:
+        rows = {row["barcode"]: row for row in csv.DictReader(f)}
+    assert "TARGET" not in rows, \
+        "a cell on ONE spliced read must not reach positive_cells.csv"
+
+    # Still reported, not silently dropped.
+    with open(out / "ebv_positive_cells.csv", newline="") as f:
+        seen = {r["barcode"]: r for r in csv.DictReader(
+            line for line in f if not line.startswith("#")) if r.get("barcode")}
+    assert seen.get("TARGET", {}).get("call") != "high"
+
+
+def test_one_read_is_promoted_when_the_gate_is_switched_off(tmp_path, monkeypatch):
+    """`min_latency_junction_reads: 1` restores the pre-1.18.0 behaviour."""
+    import rebveal._run as R
+
+    out, cfg = _fixture(tmp_path, monkeypatch, n_reads=1)
+    cfg["pipeline"]["min_latency_junction_reads"] = 1
+    R.run_pipeline(cfg, force=False)
+    with open(out / "positive_cells.csv", newline="") as f:
+        rows = {row["barcode"]: row for row in csv.DictReader(f)}
+    assert "TARGET" in rows
+    assert rows["TARGET"]["tier"] == "splice"
 
 
 def test_splice_scan_stage_skipped_when_bam_missing(tmp_path, monkeypatch):

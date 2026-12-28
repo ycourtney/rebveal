@@ -78,6 +78,8 @@ def check_alignment(c: Checker, star_dir: Path, expected: dict) -> None:
         return
     label_of = {cell["barcode"]: label for label, cell in expected["planted_cells"].items()}
     label_of[expected["weak_cell"]["barcode"]] = expected["weak_cell"]["label"]
+    for cell in expected.get("eber_cells", []):
+        label_of[cell["barcode"]] = cell["label"]
 
     seen: Dict[str, set] = defaultdict(set)
     host_on_ebv = wrong_barcode = off_contig = 0
@@ -155,7 +157,12 @@ def check_counts(c: Checker, results: Path, expected: dict) -> None:
     weak = expected["weak_cell"]
     c.equal(molecules(weak["barcode"]), {weak["gene"]: 1}, "molecules per gene, the weak cell")
 
+    for cell in expected.get("eber_cells", []):
+        c.equal(cells.get(cell["barcode"], {}), {cell["gene"]: {cell["umi"]: cell["reads"]}},
+                f"UMI and read count of the single EBER molecule, {cell['label']}")
+
     known = {cell["barcode"] for cell in expected["planted_cells"].values()} | {weak["barcode"]}
+    known |= {cell["barcode"] for cell in expected.get("eber_cells", [])}
     c.equal(sorted(set(cells) - known), [], "barcodes with EBV molecules that were planted none")
     antisense = Counter(gene for genes in cells.values() for gene in genes
                         if gene in expected["antisense_genes"])
@@ -206,6 +213,9 @@ def check_calls(c: Checker, results: Path, expected: dict, version: Optional[str
         c.check(weak in by_barcode and by_barcode[weak]["call"] != "high",
                 "the single-read cell is reported as evidence, not as a positive",
                 f"call={by_barcode.get(weak, {}).get('call')!r}")
+        for cell in expected.get("eber_cells", []):
+            c.equal(by_barcode.get(cell["barcode"], {}).get("call"), cell["call"],
+                    f"call for {cell['label']} (1 EBER molecule, UMI {cell['umi']})")
         high = sorted(b for b, row in by_barcode.items() if row["call"] == "high")
         c.equal(high, sorted(planted), "barcodes called high are exactly the planted cells")
         c.equal(sorted(set(by_barcode) & set(expected["negative_barcodes"])), [],
@@ -215,6 +225,10 @@ def check_calls(c: Checker, results: Path, expected: dict, version: Optional[str
     if c.check(summary_path.is_file(), "summary.json exists"):
         summary = json.loads(summary_path.read_text())
         c.equal(summary.get("n_calls"), len(expected["planted_cells"]), "summary.json n_calls")
+        c.equal(summary.get("n_eber_candidates"),
+                sum(1 for cell in expected.get("eber_cells", [])
+                    if cell["call"] == "eber_candidate"),
+                "summary.json n_eber_candidates")
         c.equal(summary.get("n_b_cells"), expected["n_b_cells"], "summary.json n_b_cells")
         c.equal(summary.get("n_nonb_cells"), expected["n_cells"] - expected["n_b_cells"],
                 "summary.json n_nonb_cells")

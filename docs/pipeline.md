@@ -139,8 +139,8 @@ never substitutes one frame's file for the other's, or one panel for another.
 | Key | Default | Meaning |
 |---|---|---|
 | `metadata` | none | your own cell-type CSV; replaces the built-in labels |
-| `eber_policy` | `exclude` | `exclude` or `include`. See [interpreting_results.md](interpreting_results.md) |
-| `eber_policy_ack` | false | keep `exclude` even when the data say EBER is per-cell signal |
+| `eber_policy` | `include` for `library_prep: none`, else `exclude` | `exclude` or `include`. Write it here, at the top level. `pipeline.eber_policy` is also accepted and means the same; setting both to different values is a config error. With `library_prep: none` and a sample that isn't a standard library (`library: eber`, `enriched: true`), there is no default: set it. See [interpreting_results.md](interpreting_results.md) |
+| `eber_policy_ack` | false | keep your `eber_policy` when the data disagree: `exclude` where EBER looks like per-cell signal (otherwise the run stops), or `include` where EBER looks like a bulk amplicon (otherwise the answer file carries a caveat) |
 | `solo_strand` | `auto` | STARsolo `--soloStrand`. `auto` reads the chemistry from R1 and falls back to `Reverse` |
 | `umi_len` | 12 | study-wide UMI length when R1 can't show it |
 | `star_threads` | job allocation, else 8 | STAR `--runThreadN` |
@@ -158,8 +158,10 @@ never substitutes one frame's file for the other's, or one panel for another.
 |---|---|---|
 | `fdr_t3` | 0.01 | FDR cutoff of the calling test (per-cell EBV counts against ambient, Benjamini-Hochberg within each sample) |
 | `fdr_t4` | 0.01 | FDR cutoff for a secondary total-EBV test that is reported for comparison. It doesn't decide calls |
-| `min_reads_per_umi` | 1 | reads a UMI needs to count as a molecule. A value above 1 on a matrix-counted library is a config error: the STARsolo matrix records no per-UMI read counts |
+| `min_reads_per_umi` | 1 | read pairs a UMI needs to count as a molecule (the 2 reads of one pair count once). A value above 1 on a matrix-counted library is a config error: the STARsolo matrix records no per-UMI read counts |
+| `read_support_attested` | unset | only `single_record_per_pair`. States that a count file from before 1.18.0 (or one with no sidecar) holds 1 alignment record per read pair, so `rebveal call` can apply a read floor without a rebuild. Recorded in the answer file and `summary.json` as attested, not measured. `rebveal run` recounts from the BAM anyway. See [read_support.md](read_support.md#count-files-built-before-1180) |
 | `metadata_allow_unmatched` | false | let a run continue when fewer than 50% of a sample's `metadata:` rows are among its Cell Ranger cells. The rows still count as cells, and the answer file gets a denominator caveat. It never overrides the stop at 0 matched |
+| `eber_candidates` | true | `true` or `false`; anything else is a config error. Mark untested B cells that hold a screened EBER molecule below the 2-molecule floor as `call == "eber_candidate"` in the answer file. Only acts under `eber_policy: include` on a BAM-counted library. It never changes which cells are called. `false` writes them as `evidence_only`. See [interpreting_results.md](interpreting_results.md#eber-candidates) |
 | `precision_filter` | true | the composition filter that moves late-lytic-dominant and single-locus cells to `filtered` |
 | `precision_min_latency_umi` | 0 (off) | extra latency-UMI floor inside that filter |
 | `precision_lytic_programme_umi` | 0 (off) | exempt cells with this many BZLF1/BRLF1 UMIs from the filter |
@@ -292,7 +294,10 @@ rebveal call --config results/call.yaml
 ```
 
 `call` expects `rebveal_cell_genes.pkl`, `rebveal_ncount.csv` and `rebveal_metadata.csv`
-in the config's `output_dir`. A minimal config:
+in the config's `output_dir`. Run by itself, `call` has no library prep to read, so its
+`eber_policy` default is `exclude`. For a standard library pass `--eber-policy include`,
+or set `eber_policy: include` in its config (top level or under `pipeline:`). A minimal
+config:
 
 ```yaml
 samples:

@@ -4,7 +4,7 @@ One path from a fresh machine to EBV+ calls on your own 10x data. Follow it top 
 Terms that may be new (EBVseq, emulsion, ambient, matrix-counted and so on) are defined in
 the [glossary](#glossary) at the end.
 
-Every command here was checked against rebveal 1.17.4.
+The commands here were checked against rebveal 1.17.4. Behaviour that changed in 1.18.0 is marked where it applies.
 
 ## 1. What you need
 
@@ -145,7 +145,7 @@ make smoke           # 2 to 5 minutes, runs no aligner, no data
 `selftest` checks that every packaged reference file is present and that the gene panels
 resolve against each reference build. It ends with `selftest PASSED` and exits non-zero otherwise.
 
-`make smoke` has 6 steps: the test suite (about 1,800 tests, most of the runtime),
+`make smoke` has 6 steps: the test suite (over 2,100 tests, most of the runtime),
 `rebveal selftest`, and 4 synthetic end-to-end checks. It ends with `=== TIER 0 PASSED ===`.
 No step needs `STAR` or `samtools`; without them, about 25 tests skip. `make smoke-quick`
 runs the other 5 steps without the test suite, in a few seconds.
@@ -230,6 +230,11 @@ forced onto the viral genome, and EBV calls inflate. The traps are listed in
 
 The common case: standard 10x 5' gene expression libraries, no EBV enrichment.
 
+Before you write it, check what kind of library you have. A B-cell-sorted library, a
+library with a capture primer spiked in, a 28 bp R1 and 3' chemistry each change what the
+calls mean, and rebveal can't detect all of them. The list is short:
+[Know your library](interpreting_results.md#know-your-library).
+
 ```yaml
 # Where results go. `rebveal run --sample NAME` writes to <output_dir>/<NAME>/.
 output_dir: /data/ebv/results/my_study
@@ -249,9 +254,15 @@ whitelist: /data/refs/3M-5pgex-jan-2023.txt
 #   twist      hybridisation capture (provisional)
 library_prep: none
 
-# EBER1/EBER2 handling: exclude (default) or include.
-# Read "EBER" in docs/interpreting_results.md, then set this on purpose.
-# eber_policy: include
+# EBER1/EBER2 handling. Default: include for library_prep none, exclude for every
+# enriched prep. Read "EBER" in docs/interpreting_results.md before overriding.
+# eber_policy: exclude
+
+# With eber_policy include, B cells holding EBER below the 2-molecule calling floor
+# are marked call == eber_candidate in the answer file. They're unconfirmed and never
+# counted as EBV+. Default true; false writes them as evidence_only.
+# pipeline:
+#   eber_candidates: true
 
 samples:
   - name: S1                                   # also names the output subdirectory
@@ -602,11 +613,11 @@ Then one row per candidate B cell (every B cell that carries any EBV molecule):
 | Column | Meaning |
 |---|---|
 | `cell_id`, `sample`, `barcode` | which cell |
-| `call` | `high`, `filtered` or `evidence_only` |
+| `call` | `high`, `filtered`, `eber_candidate` or `evidence_only`. Only `high` is an EBV+ call. `eber_candidate` is an untested B cell holding EBER below the calling floor: unconfirmed and never counted. See [interpreting_results.md](interpreting_results.md#eber-candidates) |
 | `latency_program` | rule-based label for called cells |
 | `why` | the evidence behind the row, in words |
 | `n_ebv_umi` | distinct EBV molecules (UMIs) in the cell, on any gene |
-| `n_latency_umi` | distinct molecules on the latency gene panel. A molecule in exons shared by 2 genes (LMP2A and LMP2B) counts once, so this never exceeds `n_ebv_umi`. Filled for `call == "high"` rows only |
+| `n_latency_umi` | distinct molecules on the latency gene panel. A molecule in exons shared by 2 genes (LMP2A and LMP2B) counts once, so this never exceeds `n_ebv_umi`. Filled for `call == "high"` and `call == "eber_candidate"` rows |
 | `n_latency_loci` | how many latency loci have at least 1 molecule. The BART-region names (BART, RPMS1, A73, BARF0) are 1 locus, the EBNA-LP spellings are 1 locus, LMP2A and LMP2B are 2, and EBER1/EBER2 aren't counted |
 | `fdr`, `tier` | the result of the calling test (blank when the cell wasn't called on it). `tier` is `T3` (passed the statistical test) or `splice` (carries a latency-diagnostic splice junction) |
 
@@ -626,13 +637,25 @@ Check these first:
 
 - `n_b_cells`, `n_nonb_cells`, `n_empty_droplets`: the denominators, and how many barcodes fed the ambient model
 - `per_sample_calls`, `per_sample_b_cells`
-- `eber_policy`, `eber_genes_dropped`
-- `threshold_calibrated`, `calibration_nonb_tested`: whether the false-positive calibration had anything to measure
+- `eber_policy`, `eber_policy_source` (`default`, `config` or `cli`), `eber_genes_dropped`
+- `threshold_calibrated`: whether a match threshold was selected. `true` here doesn't mean a
+  false-positive rate was measured.
+- `ambient_null_measured`: `true` only when at least 1 non-B cell was tested at the chosen
+  threshold and the dispersion was estimated from data. `ambient_null` holds the counts it
+  rested on (`n_nonb_cells`, `n_nonb_tested`, `n_empty_droplets`, `dispersion_source`) and
+  the `reasons` when it's `false`. A B-cell-pure library reports `false`, and the answer
+  file then carries an `AMBIENT NULL ASSUMED, NOT MEASURED` warning under its counts.
+- `calibration_nonb_tested`: how many non-B cells carried enough viral signal to be tested
+- `read_floor`: `min_reads_per_umi`, `min_latency_umi`, `read_support_unit` (`fragment` is
+  1 per read pair, `alignment` is a build before 1.18.0, `unknown` means no sidecar,
+  `not_applicable` means matrix counts) and `count_substrate` (`bam`, `matrix`, or
+  `unknown` when the library has no EBV molecule to tell from). The answer file states the
+  same floor in a `# read floor:` line.
 - `precision_filter`: whether the composition filter ran, and how many cells it removed
 - `provenance`: rebveal version, git commit, seed and command line
 
-`rebveal verify <output_dir>/<sample>` prints the version and reference behind a result
-set, and exits non-zero for one that can't say. `--min-version 1.17.4` also fails anything
+`rebveal verify <output_dir>/<sample>` prints the version, reference and read floor behind a
+result set, and exits non-zero for one that can't say. `--min-version 1.17.4` also fails anything
 older.
 
 ### `rebveal_diagnostics.json`
@@ -678,7 +701,12 @@ Each row is a failure rebveal detects, with the text you'll see.
 | `ZERO primary reads survived the EBV contig filter` | the index's EBV contig isn't one rebveal knows, or the GTF is from another build | use a packaged frame, or set `gtf:` and `pipeline.ebv_contigs:` for your own |
 | `[zero-EBV] S1: 0 reads on the EBV contig; STAR mapped ...` (warning) | the library aligned and no read hit EBV | nothing to fix. The sample is undetermined at this depth |
 | `ZeroFromFailedAlignmentError` | STAR mapped nothing at all | check the FASTQs and the index, delete `<sample>/star/`, rerun |
-| `eber_policy is 'exclude' but EBER looks GENUINE per-cell signal` | the default EBER policy contradicts this library | set `eber_policy: include`, or `eber_policy_ack: true` to keep excluding on purpose. Rerun; finished stages are skipped |
+| `eber_policy is set twice and the values differ` | `eber_policy` at the top level and `pipeline.eber_policy` disagree | keep one; the top level is where `rebveal run` reads it |
+| `eber_policy is not set, and with library_prep: none it would default to 'include', but N sample(s) are not standard gene-expression libraries` | a sample declares `library: eber` (or `twist`, `ebvseq`, `enriched: true`) in a standard-prep config | set `eber_policy: exclude` or `include` at the top level |
+| `... can't be used with a read-support floor` | the count file predates 1.18.0 or has no sidecar, and the run uses `min_reads_per_umi` above 1 or the `eber_candidate` tier | rebuild it with `rebveal run`, or see [read_support.md](read_support.md#count-files-built-before-1180) for the attestation when the BAM is gone |
+| `was counted by rebveal before 1.18.0 ... nothing to recount from` | `rebveal run` found an old count file with no `ebv_only.bam` and no FASTQs | restore either, or call from the count file with `--read-support-attested single_record_per_pair` if the library has a 28 bp R1 |
+| `pipeline.eber_candidates must be true or false` | the switch got another value | write `true` or `false` |
+| `eber_policy is 'exclude' but EBER looks GENUINE per-cell signal` | `eber_policy: exclude` contradicts this library | set `eber_policy: include`, or `eber_policy_ack: true` to keep excluding on purpose. Rerun; finished stages are skipped |
 | `aligned with --soloStrand Reverse, but its EBV reads measure sense` | a 3' library was aligned as 5' | set `solo_strand: Forward` and rerun with `--force` |
 | `` `metadata:` file ... has no cell-type column `` or `label(s) rebveal does not recognise as a cell type` | the metadata CSV has no usable label column | add `is_b_cell` (`TRUE`/`FALSE`), or use standard cell-type names |
 | `metadata table: no cell ID column (header: ...)` | no `cell` column, no `sample` + `barcode` pair, and no unnamed first column | name the ID column `cell` |
