@@ -343,7 +343,7 @@ enriched library can't share a `study.yaml`, even when they come from the same c
 per-sample keys `donor:` and `library:` only label an entry. They don't change how it's
 counted.
 
-That leaves 2 supported arrangements.
+That leaves 3 supported arrangements.
 
 **A. You have both libraries from the same emulsion.** Write 2 configs and run each. Give
 the sample the same `name` in both.
@@ -361,6 +361,14 @@ samples:
     r2: /data/fastq/S1_GEX_R2.fastq.gz
     cellranger_dir: /data/cellranger/S1_GEX/outs
 ```
+
+> **`library_prep: none` here is right only if that library's cDNA never saw the primers.**
+> It is right for hyb capture, where the capture is taken from the finished library, so the
+> standard library is unprimed. It is wrong for a primer-spiked EBVseq build, where the
+> spike happens before the size split and both fractions carry primer product. There, the
+> standard library declares the pool that was in the tube plus `library: gex`, as in C
+> below. Declaring `none` for a spiked library defaults `eber_policy` to `include` on a
+> library that carries the EBER amplicon, which calls cells on an artifact.
 
 `study_enriched.yaml`, the enriched library:
 
@@ -411,10 +419,40 @@ samples:
     cellranger_dir: /data/cellranger/S1_EBV/outs
 ```
 
+**C. Only the primer-spiked standard library exists.** A spike added before the size split
+leaves you a whole-transcriptome library whose cDNA carries primer product. It is your GEX
+channel, so there is no acknowledgement and nothing to pair. `library_prep` names the pool
+that was in the tube, and `library: gex` tells the check what the channel is:
+
+```yaml
+output_dir: /data/ebv/results/gex_spiked
+star_index: /data/refs/GRCh38-EBV1complete
+whitelist: /data/refs/3M-5pgex-jan-2023.txt
+library_prep: v2.2          # the primers WERE in the cDNA
+panel_dir: /data/refs/ebvseq_panels
+samples:
+  - name: S1
+    r1: /data/fastq/S1_GEX_R1.fastq.gz
+    r2: /data/fastq/S1_GEX_R2.fastq.gz
+    cellranger_dir: /data/cellranger/S1_GEX/outs
+    library: gex            # this entry is the standard channel
+```
+
+- Without `library: gex` this config stops, because `library_prep` outranks the file name:
+  a sample called `S1_GEX` still resolves to an enrichment kind. That is the check doing its
+  job, and the one-line fix is the label.
+- `library: gex` is a label for that check alone. It changes no panel, no counting
+  substrate and no EBER policy. **Never put it on a genuinely enriched library** to get past
+  the check: that is the silent failure the check exists to catch.
+- `eber_policy` stays at `exclude`, as it does for every primer prep. The spiked standard
+  library carries the EBER amplicon too, so its EBER reads are not per-cell evidence.
+- When you later build the enriched fraction, move to A and pool with `rebveal merge`.
+
 **What `gex_absent_ack: true` is, and what it costs.** Without it, a config that holds
 only enriched libraries stops and tells you the standard libraries are missing. Setting it
 is right in exactly 2 cases: the standard library is run in its own config (A), or it
-doesn't exist (B). It changes no number. The costs come from what's missing:
+doesn't exist (B). It is **not** the fix for C, where the standard library is present and
+only needs labelling. It changes no number. The costs come from what's missing:
 
 - In both cases the enriched run alone misses EBV molecules that only the standard
   library holds, so its calls are a lower bound.
@@ -683,7 +721,7 @@ Each row is a failure rebveal detects, with the text you'll see.
 |---|---|---|
 | `config must declare library_prep:` | the key is required and has no default | add `library_prep:` (step 5) |
 | ``library_prep: 'v2.2' cannot run on this install. Primer panel 'v2.2' (file v2.2_physical.yaml) is not installed. It is not distributed with the public rebveal package; it is available from the author on request. ...`` | `library_prep: v2`, `v2.2` or `latency16` (or `build-pickle --panel` with one of those names) without the panel files | get the panel files from the author, then set `REBVEAL_PANEL_DIR=/path/to/panels` or add `panel_dir: /path/to/panels` to `study.yaml`. `none`, `v1` and `twist` need no extra files |
-| `N donor(s) have an enriched library but no standard gene-expression (GEX) library in this config` | a config of enriched libraries. One config is one prep, so the standard libraries can't be listed in it | run the standard libraries in their own config, and here set `gex_absent_ack: true` plus `paired_cellranger_dir` on each sample. No standard library at all: set `gex_absent_ack: true` alone. Both arrangements are in step 5 |
+| `N donor(s) have an enriched library but no standard gene-expression (GEX) library in this config` | every entry resolved to an enrichment kind, because `library_prep` outranks the file name | if a listed library IS your gene expression library and reads as enriched only because its cDNA was primer-spiked, give that sample `library: gex` and leave `library_prep` alone (C in step 5). Otherwise run the standard libraries in their own config, and here set `gex_absent_ack: true` plus `paired_cellranger_dir` on each sample (A). No standard library at all: `gex_absent_ack: true` alone (B) |
 | `preflight found N problem(s)` listing `has no filtered_feature_bc_matrix/ ...` | `cellranger_dir` points one level too high or too low | point it at the `outs/` directory itself |
 | `is a cellranger multi run with N samples and none matches sample_name` | sample name differs from the one under `per_sample_outs/` | rename the sample, or point at that sample's `count/` directory |
 | `STAR is not on PATH` / `is present (...) but fails to run` | module not loaded, or broken on this node | load or pin a working version |

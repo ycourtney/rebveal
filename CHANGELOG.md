@@ -135,6 +135,18 @@ the "Changed" sections before re-running a study on a new version.
 
 ### Fixed
 
+- **The missing-GEX check now names the fix for a primer-spiked standard library.**
+  `library_prep` is top-level and outranks the sample name, so a whole-transcriptome
+  library whose cDNA was spiked before the size split resolves to an enrichment kind and
+  trips the check, even when its file is named `*_GEX`. The message offered only
+  `gex_absent_ack: true` and a config split, and neither fits: the standard library is
+  present, and declaring `library_prep: none` for it would default `eber_policy` to
+  `include` on a library that carries the EBER amplicon. The message now names
+  `library: gex` as the first option, with the condition that makes it correct, and warns
+  against using it on a genuinely enriched library. `docs/getting_started.md` gains
+  arrangement C with a complete config, and marks where `library_prep: none` is right for
+  a standard library and where it is not. No behaviour changed.
+
 - **Results now record their read floor.** Two runs that differed only in
   `min_reads_per_umi` wrote the same `summary.json` and the same header, so a call set
   couldn't say which floor made it. `summary.json` now has a `read_floor` block with

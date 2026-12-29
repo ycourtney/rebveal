@@ -31,9 +31,43 @@ def test_the_error_says_what_it_costs_and_what_is_supported():
     # One config holds one `library_prep`: the GEX library goes in its own.
     assert "library_prep: none" in text and "paired_cellranger_dir" in text
     assert "gex_absent_ack: true" in text and "rebveal merge" in text
-    assert "library: gex" not in text
     for anecdote in ("0.7%", "17 calls", "EBER1"):
         assert anecdote not in text
+
+
+def test_the_error_offers_the_primer_spiked_gex_path():
+    """A spiked GEX library is the standard channel, and the error must say so.
+
+    `library_prep` is top-level, so a gene-expression library whose cDNA was
+    primer-spiked (the EBVseq 2.3A product) resolves to an enrichment kind and
+    trips this guard. Its `library_prep` is honest and must not change, so
+    `library: gex` is the only correct fix -- and the message used to offer
+    only `gex_absent_ack` and a config split, neither of which fits.
+    """
+    cfg = _cfg([{"name": "sampleX_GEX"}], prep="v2.2")
+    with pytest.raises(ValueError) as exc:
+        assert_gex_present(cfg)
+    text = str(exc.value)
+    assert "library: gex" in text
+
+
+def test_the_primer_spiked_path_is_conditioned_not_a_free_escape():
+    """`library: gex` on a genuinely enriched library is the bug this module exists to stop.
+
+    A cohort ran off its EBER libraries alone for weeks. If the error offers
+    `library: gex` as an unqualified third option, that returns: it silences
+    the guard for anyone who reads only the bullet list.
+    """
+    cfg = _cfg([{"name": "sampleX_GEX"}], prep="v2.2")
+    with pytest.raises(ValueError) as exc:
+        assert_gex_present(cfg)
+    text = str(exc.value)
+    lowered = text.lower()
+    # The option has to carry the condition that makes it true.
+    assert "gene expression" in lowered or "gene-expression" in lowered
+    # And it must warn against using it to wave through a real enriched library.
+    assert any(w in lowered for w in ("never", "only for", "only if", "do not"))
+    assert "silent failure" in lowered
 
 
 def test_both_channels_present_passes():

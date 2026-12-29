@@ -81,7 +81,9 @@ either to a value that contradicts `library_prep` is an error.
 `library_prep` is top-level, so one config is one prep. A config of enriched libraries
 stops unless `gex_absent_ack: true` is set, because the standard library of the same cells
 holds EBV molecules the enriched one doesn't. Run the standard libraries in their own
-config (`library_prep: none`). The 2 supported arrangements, with complete configs, are in
+config: `library_prep: none` when their cDNA never saw the primers, or the pool that was in
+the tube plus `library: gex` when it did, as with a spike added before the size split. The
+3 supported arrangements, with complete configs, are in
 [getting_started.md](getting_started.md#variation-primer-enriched-ebvseq-libraries).
 
 `rebveal run` takes no `panel:` key. Primer-amplicon rescue exists only on the standalone
@@ -131,7 +133,7 @@ never substitutes one frame's file for the other's, or one panel for another.
 | `paired_cellranger_dir` | for an enriched library: the `outs/` of the standard library from the same emulsion, used as the cell list and as the barcode set a `metadata:` table is checked against |
 | `umi_len` | 10 or 12; overrides detection for this sample |
 | `solo_strand` | `Reverse`, `Forward`, `Unstranded` or `auto`; overrides the study value |
-| `donor`, `library` | optional labels (`library`: `gex`, `eber`, `twist`, `ebvseq`). Inferred when absent: `library` from `library_prep`, `donor` from the sample name. They feed the missing-GEX check only. They don't change how a sample is counted |
+| `donor`, `library` | optional labels (`library`: `gex`, `eber`, `twist`, `ebvseq`). Inferred when absent: `library` from `library_prep`, then the sample-name suffix, which therefore loses to the prep. They feed the missing-GEX check only. They don't change how a sample is counted. Set `library: gex` on a whole-transcriptome library whose cDNA was primer-spiked, so the check sees the channel it is; never on a genuinely enriched library |
 | `paired_sample` | for an enriched sample: the `name` of another sample in the same config whose B-cell count the diagnostics should use for it |
 
 ### Optional top-level keys

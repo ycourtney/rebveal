@@ -23,6 +23,16 @@ THE FIX
 `donor` and `library` become real fields, defaulted for backward compatibility,
 and a run whose entries are all non-GEX refuses unless acknowledged. Nothing
 here changes the pipeline: arms stay separate runs, joined afterwards by donor.
+
+THE SPIKED-GEX CASE
+-------------------
+`library_prep` outranks the sample name, so a whole-transcriptome library whose
+cDNA was primer-spiked before the size split resolves to an enrichment kind and
+trips the guard, even when its file is named `*_GEX`. Its `library_prep` is
+honest and must not be changed to `none`, which would default `eber_policy` to
+include on a library that carries the EBER amplicon. The fix is `library: gex`
+on that entry. The guard's message names it, with the condition attached: on a
+genuinely enriched library that label is the original failure, wearing a bypass.
 """
 from __future__ import annotations
 
@@ -135,14 +145,23 @@ def assert_gex_present(cfg: Mapping) -> None:
         f"gene-expression (GEX) library in this config:\n{lines}\n\n"
         "An enriched library and the GEX library of the same cells hold "
         "mostly different EBV molecules, so calls from the enriched library "
-        "alone miss cells. `library_prep` applies to the whole config, so the "
-        "GEX libraries cannot be listed here. Do one of:\n"
-        "  1. Run the GEX libraries in their own config (`library_prep: "
-        "none`). In this config set `gex_absent_ack: true`, and give each "
-        "enriched sample `paired_cellranger_dir:` (the Cell Ranger outs/ of "
-        "its GEX library) so its cells come from the GEX run. `rebveal "
-        "merge` can then pool the two runs.\n"
-        "  2. If these cells have no GEX library, set `gex_absent_ack: true`.")
+        "alone miss cells. `library_prep` applies to the whole config, so a "
+        "library listed above is treated as enriched because of the prep you "
+        "declared, whatever its file is named. Do one of:\n"
+        "  1. If a library above IS your gene expression library, and it "
+        "reads as enriched only because its cDNA was primer-spiked before the "
+        "size split, give that sample `library: gex`. Leave `library_prep` "
+        "alone, because the primers really were in the tube. Only for a "
+        "whole-transcriptome library: never set this on a real enriched "
+        "library, which is the silent failure this check exists to catch.\n"
+        "  2. Run the GEX libraries in their own config (`library_prep: "
+        "none` for an unprimed library, or the pool that was in the tube plus "
+        "`library: gex` for a spiked one). In this config set "
+        "`gex_absent_ack: true`, and give each enriched sample "
+        "`paired_cellranger_dir:` (the Cell Ranger outs/ of its GEX library) "
+        "so its cells come from the GEX run. `rebveal merge` can then pool "
+        "the two runs.\n"
+        "  3. If these cells have no GEX library, set `gex_absent_ack: true`.")
 
 
 def group_by_donor(cfg: Mapping) -> Dict[str, Dict[str, Dict]]:
